@@ -940,6 +940,15 @@ if ns.IS_FOREVER then
         end
     end
 end
+if ns.IS_FOREVER and ns.STAT_DEFS.movespeed then
+    ns.STAT_DEFS.movespeed.api = function()
+        local _, _, numeric = ns.BlizzardStats.Capture("MOVESPEED", "player")
+        if type(numeric) == "number" and not ns.IsSecretValue(numeric) and numeric > 0 then
+            ns.movespeedDefault = numeric
+        end
+        return ns.movespeedDefault
+    end
+end
 local FOREVER_BLIZZARD_STATS = {
     { id = "health", key = "HEALTH", mopKey = "HEALTH", label = "Health", short = "HP", category = "general", alwaysShow = true },
     { id = "power", key = "POWER", mopKey = "POWER", label = "Power", short = "Power", category = "general", alwaysShow = true, useBlizzardLabel = true },
