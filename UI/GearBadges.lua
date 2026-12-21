@@ -382,10 +382,6 @@ function GearBadges.Refresh()
         end)
     end
 end
-function GearBadges.OnEquipmentChanged()
-    ns.Gear.Invalidate()
-    GearBadges.Refresh()
-end
 local initialized = false
 function GearBadges.Init()
     if initialized or not PaperDollFrame then return end

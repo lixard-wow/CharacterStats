@@ -18,7 +18,7 @@ local function ResetProxy()
     proxy.IsShown = function() return true end
 end
 function BlizzardStats.IsAvailable()
-    return CharacterFrame ~= nil and CharacterFrame.GetStatsPane ~= nil
+    return not ns.IS_RETAIL and CharacterFrame ~= nil and CharacterFrame.GetStatsPane ~= nil
 end
 local percentByKey = {}
 function BlizzardStats.SecretsActive()

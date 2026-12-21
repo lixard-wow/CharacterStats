@@ -51,7 +51,7 @@ ns.DEFAULT_STAT_COLORS = {
     pvpresilience = {0.70, 0.00, 0.70},
     rangedattackpower = {0.67, 0.83, 0.45},
     health = {0.20, 0.90, 0.20},
-    power = {0.35, 0.60, 1.00},
+    power = {0.16, 0.47, 1.00},
     mainhanddamage = {1.00, 0.45, 0.30},
     offhanddamage = {1.00, 0.45, 0.30},
     rangeddamage = {0.67, 0.83, 0.45},
@@ -951,7 +951,7 @@ if ns.IS_FOREVER and ns.STAT_DEFS.movespeed then
 end
 local FOREVER_BLIZZARD_STATS = {
     { id = "health", key = "HEALTH", mopKey = "HEALTH", label = "Health", short = "HP", category = "general", alwaysShow = true },
-    { id = "power", key = "POWER", mopKey = "POWER", label = "Power", short = "Power", category = "general", alwaysShow = true, useBlizzardLabel = true },
+    { id = "power", key = "POWER", mopKey = "POWER", label = "Mana", short = "Mana", category = "general", hideIfZero = true, useBlizzardLabel = true },
     { id = "mainhanddamage", key = "MAINHAND_DAMAGE", mopKey = "MELEE_DAMAGE", label = "Main Hand Damage", short = "MH Dmg", category = "weapons", alwaysShow = true },
     { id = "offhanddamage", key = "OFFHAND_DAMAGE", label = "Off Hand Damage", short = "OH Dmg", category = "weapons", hideIfZero = true },
     { id = "rangeddamage", key = "RANGED_DAMAGE", mopKey = "RANGED_DAMAGE", label = "Ranged Damage", short = "Rng Dmg", category = "weapons", hideIfZero = true },
@@ -974,6 +974,12 @@ for _, info in ipairs(FOREVER_BLIZZARD_STATS) do
             return ns.BlizzardStats.ReadForStat(key, mopKey)
         end,
     }
+end
+local MANA_POWER_TYPE = (Enum and Enum.PowerType and Enum.PowerType.Mana) or 0
+ns.STAT_DEFS.power.api = function()
+    local maxMana = UnitPowerMax("player", MANA_POWER_TYPE)
+    local ok, text = pcall(BreakUpLargeNumbers, maxMana)
+    return maxMana, ok and text or nil, MANA
 end
 local FOREVER_RESISTANCES = {
     { id = "resarcane", school = "Arcane", label = "Arcane Resistance", short = "Arc" },
@@ -1141,22 +1147,6 @@ ns.GetAverageItemQualityColor = function()
     ns._ilvlColorDirty = false
     return ns._ilvlColorCache[1], ns._ilvlColorCache[2], ns._ilvlColorCache[3]
 end
-local POWER_TYPE_COLORS = {
-    MANA = { 0.35, 0.60, 1.00 },
-    RAGE = { 1.00, 0.30, 0.30 },
-    ENERGY = { 1.00, 0.90, 0.30 },
-    FOCUS = { 1.00, 0.60, 0.25 },
-    RUNIC_POWER = { 0.00, 0.82, 1.00 },
-}
-local function GetPowerTypeColor()
-    if not UnitPowerType then return nil end
-    local ok, _, token = pcall(UnitPowerType, "player")
-    local color = ok and token and POWER_TYPE_COLORS[token]
-    if color then
-        return color[1], color[2], color[3]
-    end
-    return nil
-end
 ns.GetStatColor = function(statId)
     local db = ns.db
     if db and db.statColors and db.statColors[statId] then
@@ -1165,10 +1155,6 @@ ns.GetStatColor = function(statId)
     end
     if statId == "ilvl" then
         return ns.GetAverageItemQualityColor()
-    end
-    if statId == "power" then
-        local r, g, b = GetPowerTypeColor()
-        if r then return r, g, b end
     end
     local default = ns.DEFAULT_STAT_COLORS[statId]
     if default then
@@ -1478,6 +1464,21 @@ local function DeepCopy(src, visited)
     end
     return copy
 end
+ns.PRIMARY_STAT_IDS = { "str", "agi", "int" }
+local function SyncPrimaryStats(source, target)
+    if not source or not target then return end
+    local anyDisabled = false
+    for _, statId in ipairs(ns.PRIMARY_STAT_IDS) do
+        if source[statId] == false then
+            anyDisabled = true
+            target[statId] = false
+        end
+    end
+    if ns.IS_FOREVER or not anyDisabled then return end
+    for _, statId in ipairs(ns.PRIMARY_STAT_IDS) do
+        target[statId] = false
+    end
+end
 ns.CreateProfile = function(name)
     if not name or name == "" then return false end
     local db = ns.db
@@ -1488,21 +1489,7 @@ ns.CreateProfile = function(name)
     if db.profiles[name].statColors and db.profiles[name].statColors.ilvl then
         db.profiles[name].statColors.ilvl = nil
     end
-    if db.stats then
-        local primaryStats = { "str", "agi", "int" }
-        local anyDisabled = false
-        for _, statId in ipairs(primaryStats) do
-            if db.stats[statId] == false then
-                anyDisabled = true
-                break
-            end
-        end
-        if anyDisabled then
-            for _, statId in ipairs(primaryStats) do
-                db.profiles[name].stats[statId] = false
-            end
-        end
-    end
+    SyncPrimaryStats(db.stats, db.profiles[name].stats)
     return true
 end
 ns.CopyProfile = function(sourceName, destName)
@@ -1662,21 +1649,7 @@ ns.SwitchProfile = function(name)
             end
         end
     end
-    if db.stats then
-        local primaryStats = { "str", "agi", "int" }
-        local anyDisabled = false
-        for _, statId in ipairs(primaryStats) do
-            if db.stats[statId] == false then
-                anyDisabled = true
-                break
-            end
-        end
-        if anyDisabled then
-            for _, statId in ipairs(primaryStats) do
-                db.stats[statId] = false
-            end
-        end
-    end
+    SyncPrimaryStats(db.stats, db.stats)
     if db.statColors and db.statColors.ilvl then
         db.statColors.ilvl = nil
     end

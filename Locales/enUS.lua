@@ -406,6 +406,7 @@ local L = {
     SHARE_IN_COMBAT = "Cannot share stats during combat.",
     SHARE_SENT_RAID = "Sharing %d lines to raid.",
     SHARE_SENT_PARTY = "Sharing %d lines to party.",
+    SHARE_SENT_INSTANCE = "Sharing %d lines to instance chat.",
     SHARE_SENT_TARGET = "Sharing %d lines with %s.",
     SHARE_SENT_FRIEND = "Sharing %d lines with your Battle.net friend.",
     SHARE_NO_BNET = "Battle.net whispers are not available.",

@@ -269,6 +269,8 @@ local function CreateRatingsPage(parent)
         for _, row in ipairs(self.rows) do
             local def = row.def
             local rating, bonus = ReadRating(def.ratingId)
+            local factor = ns.Diminishing and ns.Diminishing.StatFactor(def.ratingId) or 1
+            bonus = bonus and bonus * factor
             seen[def.ratingId] = rating
             local visible
             local label
@@ -287,6 +289,7 @@ local function CreateRatingsPage(parent)
                 row.cells[1]:SetText(rating and BreakUpLargeNumbers(math.floor(rating + 0.5)) or "-")
                 row.cells[2]:SetText(bonus and string.format("%.2f%%", bonus) or "-")
                 local perPercent = not classic and rating and ns.Diminishing and ns.Diminishing.MarginalPerPercent(def.ratingId) or nil
+                perPercent = perPercent and perPercent / factor
                 if not perPercent and rating and bonus and bonus > 0 then
                     perPercent = rating / bonus
                 end

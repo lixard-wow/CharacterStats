@@ -199,7 +199,7 @@ end
 local function DisableTheirs(conflicts)
     local disable = (C_AddOns and C_AddOns.DisableAddOn) or rawget(_G, "DisableAddOn")
     if not disable then return end
-    local character = UnitName("player")
+    local character = UnitGUID("player")
     local done = {}
     for _, rule in ipairs(conflicts) do
         if rule.folder and not done[rule.folder] then

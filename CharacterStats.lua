@@ -220,6 +220,18 @@ function ns.QueueRefresh(reason, opts)
         end
     end)
 end
+local GEAR_REFRESH_DELAY = 0.1
+local gearRefreshPending = false
+local function QueueGearRefresh()
+    if gearRefreshPending then return end
+    gearRefreshPending = true
+    C_Timer.After(GEAR_REFRESH_DELAY, function()
+        gearRefreshPending = false
+        ns.Gear.Invalidate()
+        ns.GearBadges.Refresh()
+        ns.PaperdollPanel:Refresh()
+    end)
+end
 eventFrame:SetScript("OnEvent", function(self, event, arg1, ...)
     if event == "ADDON_LOADED" and arg1 == ADDON_NAME then
         ns.ApplyLocaleOverride(CharacterStatsDB and CharacterStatsDB.localeOverride)
@@ -360,10 +372,8 @@ eventFrame:SetScript("OnEvent", function(self, event, arg1, ...)
         return
     end
     if event == "UNIT_INVENTORY_CHANGED" then
-        if arg1 == "player" and ns.Gear then
-            ns.Gear.Invalidate()
-            if ns.GearBadges then ns.GearBadges.Refresh() end
-            if ns.PaperdollPanel then ns.PaperdollPanel:Refresh() end
+        if arg1 == "player" then
+            QueueGearRefresh()
         end
         return
     end
@@ -377,7 +387,7 @@ eventFrame:SetScript("OnEvent", function(self, event, arg1, ...)
        event == "PLAYER_AVG_ITEM_LEVEL_UPDATE" or
        event == "CHARACTER_ITEM_FIXUP_NOTIFICATION" then
         if event == "PLAYER_EQUIPMENT_CHANGED" then
-            if ns.GearBadges then ns.GearBadges.OnEquipmentChanged() end
+            QueueGearRefresh()
             ns.InvalidateIlvlColor()
             if ns.InvalidateShieldCache then ns.InvalidateShieldCache() end
         end

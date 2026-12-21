@@ -357,10 +357,13 @@ function Stats:GetLayoutList()
     for i, statId in ipairs(order) do
         local def = ns.STAT_DEFS[statId]
         if def and ns.IsStatAvailable(statId) then
-            local statValue
+            local statValue, blizzardLabel
             if def.api then
-                local ok, val = pcall(def.api)
-                if ok then statValue = val end
+                local ok, val, _, valueLabel = pcall(def.api)
+                if ok then
+                    statValue = val
+                    blizzardLabel = def.useBlizzardLabel and valueLabel
+                end
             end
             if ShouldShowStat(statId, statValue, def, ctx) then
                 local labelKey = "STAT_" .. string.upper(statId)
@@ -370,6 +373,9 @@ function Stats:GetLayoutList()
                     label = ns.L[classicKey]
                 elseif ns.L[labelKey] then
                     label = ns.L[labelKey]
+                end
+                if type(blizzardLabel) == "string" and not ns.IsSecretValue(blizzardLabel) and blizzardLabel ~= "" then
+                    label = blizzardLabel
                 end
                 table.insert(list, {
                     id = statId,

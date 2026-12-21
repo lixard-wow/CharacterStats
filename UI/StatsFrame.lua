@@ -46,7 +46,11 @@ local function LayoutChanged(stats)
 end
 local lastDisplayedText = {}
 local function ValueChanged(stat)
-    if stat.isSecret then return true end
+    if stat.isSecret then
+        lastDisplayedStats[stat.id] = nil
+        lastDisplayedText[stat.id] = nil
+        return true
+    end
     if stat.text then
         if ns.IsSecretValue(stat.text) then
             lastDisplayedText[stat.id] = nil
@@ -233,6 +237,7 @@ function StatsFrame:Refresh()
     local db = ns.db or ns.DEFAULTS
     wipe(lastStatOrder)
     wipe(lastDisplayedStats)
+    wipe(lastDisplayedText)
     hasMoveSpeed = false
     for i, stat in ipairs(stats) do
         lastStatOrder[i] = stat.id

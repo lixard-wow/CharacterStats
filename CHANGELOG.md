@@ -1,5 +1,24 @@
 ﻿# Changelog
 
+## Version 2.2.2
+
+### Changed
+
+- Updated for patch 12.1.7.
+- Changing several pieces of gear at once updates the gear slots in one go instead of once per item.
+- WoW Forever and MoP Classic: the "Power" stat is now "Mana". It always shows your maximum mana, also in druid forms, is hidden for classes without mana, and is mana blue by default.
+
+### Fixed
+
+- Patch 12.1.7: the character frame stats no longer come up empty, and WoW Forever's stats no longer show up on retail.
+- WoW Forever: Strength, Agility and Intellect can be turned on and off one at a time.
+- Missing leg enchants are flagged on retail.
+- Stats no longer keep showing their in-combat number after combat ends.
+- Mastery on item tooltips and in the gear drawer's Ratings tab now uses your spec's real mastery value.
+- Sharing stats works in Dungeon Finder, Raid Finder and other instance groups.
+- "Disable" in the addon conflict popup now turns the other addon off for your character.
+- WoW Forever: Movement Speed shows the same number as the character panel and keeps the last value in combat.
+
 ## Version 2.2.1
 
 ### Added

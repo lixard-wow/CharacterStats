@@ -144,6 +144,15 @@ function Diminishing.AddTooltipLines(tooltip, statId)
     end
     return true
 end
+local masteryFactor = 1
+function Diminishing.StatFactor(ratingId)
+    if ratingId ~= RATING_BY_STAT.mastery or not GetMasteryEffect then return 1 end
+    local ok, _, factor = pcall(GetMasteryEffect)
+    if ok and not IsSecret(factor) and type(factor) == "number" and factor > 0 then
+        masteryFactor = factor
+    end
+    return masteryFactor
+end
 function Diminishing.RatingPerPercent(ratingId)
     return RatingPerPercent(ratingId)
 end

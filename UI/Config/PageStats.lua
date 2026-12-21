@@ -7,7 +7,7 @@ local function SetStatEnabled(statId, enabled)
     if not CS.db then return end
     CS.db.stats = CS.db.stats or {}
     CS.db.stats[statId] = enabled
-    if PRIMARY_STATS[statId] then
+    if PRIMARY_STATS[statId] and not CS.IS_FOREVER then
         for primaryId in pairs(PRIMARY_STATS) do
             CS.db.stats[primaryId] = enabled
         end

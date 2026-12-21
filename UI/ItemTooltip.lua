@@ -52,8 +52,9 @@ local function GainText(DR, ratingId, base, amount, equipped)
         before, after = DR.EffectivePercent(ratingId, base), DR.EffectivePercent(ratingId, base + amount)
     end
     if not before or not after then return nil end
-    local gain = after - before
-    local lost = amount / perPercent - gain
+    local factor = DR.StatFactor(ratingId)
+    local gain = (after - before) * factor
+    local lost = amount / perPercent * factor - gain
     local text = string.format("+%.2f%%", gain)
     if lost >= 0.01 then
         text = text .. "  " .. LOSS_COLOR .. string.format("-%.2f%%", lost) .. "|r"

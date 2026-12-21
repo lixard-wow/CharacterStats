@@ -136,7 +136,10 @@ local function ShareStatsToChannel(channel, explicitTarget)
         ns.PrintMsg(ns.L.SHARE_IN_COMBAT or "Cannot share stats during combat.", "error")
         return
     end
-    if channel == "RAID" then
+    if (channel == "RAID" or channel == "PARTY") and LE_PARTY_CATEGORY_INSTANCE and IsInGroup(LE_PARTY_CATEGORY_INSTANCE) then
+        EnqueueShareSession("CHAT", "INSTANCE_CHAT", nil, statLines)
+        ns.PrintMsg(string.format(ns.L.SHARE_SENT_INSTANCE or "Sharing %d lines to instance chat.", #statLines))
+    elseif channel == "RAID" then
         EnqueueShareSession("CHAT", "RAID", nil, statLines)
         ns.PrintMsg(string.format(ns.L.SHARE_SENT_RAID or "Sharing %d lines to raid.", #statLines))
     elseif channel == "PARTY" then
