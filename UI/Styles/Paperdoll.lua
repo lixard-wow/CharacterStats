@@ -6,6 +6,10 @@ local function BarRowHeight(db)
     return ROW_HEIGHT + 2 + ns.Styles.BarHeight(db, "paperdollBarHeight", 3)
 end
 local FONT_SIZE = 10
+local TILE_HEIGHT = 32
+local TILE_GAP = 4
+local TILE_VALUE_SIZE = 12
+local TILE_MIN_FONT = 7
 local RESIST_ICON_SIZE = 16
 local SCHOOL_COLORS = {
     fire = { 1, 0.5, 0 },
@@ -45,7 +49,16 @@ local function CreateItemLevelBlock(container, Paperdoll)
     ilvl:SetScript("OnLeave", GameTooltip_Hide)
     return ilvl
 end
-local function CreateRow(container, Paperdoll)
+local function FitText(fontString, size, width)
+    fontString:SetWidth(0)
+    fontString:SetFont(STANDARD_TEXT_FONT, size, "")
+    while size > TILE_MIN_FONT and Styles.SafeStringWidth(fontString, 0) > width do
+        size = size - 1
+        fontString:SetFont(STANDARD_TEXT_FONT, size, "")
+    end
+    fontString:SetWidth(width)
+end
+local function CreateRow(container, Paperdoll, tiles)
     local row = CreateFrame("Frame", nil, container)
     row:EnableMouse(true)
     row.highlight = row:CreateTexture(nil, "BACKGROUND")
@@ -68,6 +81,18 @@ local function CreateRow(container, Paperdoll)
     row.bar.bg:SetAllPoints()
     row.bar.bg:SetColorTexture(1, 1, 1, 0.08)
     row.bar:Hide()
+    if tiles then
+        row.highlight:SetColorTexture(0, 0, 0, 0.4)
+        row.label:ClearAllPoints()
+        row.label:SetPoint("TOP", row, "TOP", 0, -4)
+        row.label:SetJustifyH("CENTER")
+        row.label:SetWordWrap(false)
+        row.label:SetAlpha(0.8)
+        row.value:ClearAllPoints()
+        row.value:SetPoint("BOTTOM", row, "BOTTOM", 0, 4)
+        row.value:SetJustifyH("CENTER")
+        row.value:SetWordWrap(false)
+    end
     row:SetScript("OnEnter", function(self)
         if self.blizzardRow then
             Paperdoll.ShowBlizzardRowTooltip(self, self.blizzardRow)
@@ -91,7 +116,7 @@ function Styles.CreateListPaperdollRenderer(panel, opts)
     local function AcquireHeader(index)
         local header = r.headers[index]
         if not header then
-            header = Widgets.CreateSectionHeader(r.content, "", true)
+            header = Widgets.CreateSectionHeader(r.content, "")
             r.headers[index] = header
         end
         return header
@@ -99,7 +124,7 @@ function Styles.CreateListPaperdollRenderer(panel, opts)
     local function AcquireRow(index)
         local row = r.rows[index]
         if not row then
-            row = CreateRow(r.content, Paperdoll)
+            row = CreateRow(r.content, Paperdoll, opts.tiles)
             r.rows[index] = row
         end
         return row
@@ -109,7 +134,7 @@ function Styles.CreateListPaperdollRenderer(panel, opts)
         row.label:SetText(stat.label:gsub("%s+$", "") .. colon)
         local valueText = Styles.FormatValue(stat, db)
         local ratingText = Styles.HasRating(stat) and ns.FormatRating(stat.ratingId) or nil
-        if ratingText and not opts.bars then
+        if ratingText and not opts.bars and not opts.tiles then
             row.value:SetText("|cff7a7a7a" .. ratingText .. "|r  " .. valueText)
         else
             row.value:SetText(valueText)
@@ -231,7 +256,7 @@ function Styles.CreateListPaperdollRenderer(panel, opts)
         return "|cff8c8c8c" .. (ns.L.GEAR_MISSING or "Missing") .. ":|r " .. table.concat(parts, "  ")
     end
     function r:Refresh(db)
-        local colon = Paperdoll.GetLocaleColon()
+        local colon = opts.tiles and "" or Paperdoll.GetLocaleColon()
         local ar, ag, ab = ns.GetAccentColor()
         local equipped, overall = Paperdoll.GetItemLevels()
         self.ilvl.caption:SetTextColor(ar, ag, ab)
@@ -278,14 +303,33 @@ function Styles.CreateListPaperdollRenderer(panel, opts)
             header:Show()
             y = y - 20
         end
-        local function PlaceRow()
+        local tileWidth = math.floor(((width and width > 1 and width or 197) - 16 - TILE_GAP) / 2)
+        local function PlaceRow(index)
             rowIndex = rowIndex + 1
             local row = AcquireRow(rowIndex)
             row:ClearAllPoints()
-            row:SetPoint("TOPLEFT", content, "TOPLEFT", 8, y)
-            row:SetPoint("TOPRIGHT", content, "TOPRIGHT", -8, y)
+            if opts.tiles then
+                row:SetPoint("TOPLEFT", content, "TOPLEFT", 8 + ((index - 1) % 2) * (tileWidth + TILE_GAP), y)
+                row:SetWidth(tileWidth)
+            else
+                row:SetPoint("TOPLEFT", content, "TOPLEFT", 8, y)
+                row:SetPoint("TOPRIGHT", content, "TOPRIGHT", -8, y)
+            end
             row:Show()
             return row
+        end
+        local function FinishRow(row, index, count, height)
+            if not opts.tiles then
+                y = y - height
+                return
+            end
+            row:SetHeight(TILE_HEIGHT)
+            row.highlight:Show()
+            FitText(row.label, FONT_SIZE, tileWidth - 6)
+            FitText(row.value, TILE_VALUE_SIZE, tileWidth - 6)
+            if index % 2 == 0 or index == count then
+                y = y - TILE_HEIGHT - TILE_GAP
+            end
         end
         if Paperdoll.UsesBlizzardStatList() or Paperdoll.UsesBlizzardCategories() then
             local sections = Paperdoll.CollectBlizzardSections()
@@ -294,7 +338,8 @@ function Styles.CreateListPaperdollRenderer(panel, opts)
                 if #section.rows > 0 then
                     AddHeader(section.title)
                     for i, item in ipairs(section.rows) do
-                        y = y - FillBlizzardRow(PlaceRow(), item, colon, i % 2 == 1, barScale)
+                        local row = PlaceRow(i)
+                        FinishRow(row, i, #section.rows, FillBlizzardRow(row, item, colon, i % 2 == 1, barScale))
                     end
                     y = y - 8
                 end
@@ -306,7 +351,8 @@ function Styles.CreateListPaperdollRenderer(panel, opts)
                 if #stats == 0 then return end
                 AddHeader(title)
                 for i, stat in ipairs(stats) do
-                    y = y - FillRow(PlaceRow(), stat, db, colon, i % 2 == 1, barScale)
+                    local row = PlaceRow(i)
+                    FinishRow(row, i, #stats, FillRow(row, stat, db, colon, i % 2 == 1, barScale))
                 end
                 y = y - 8
             end

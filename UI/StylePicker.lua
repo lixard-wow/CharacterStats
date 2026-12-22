@@ -1,7 +1,7 @@
 local ADDON_NAME, ns = ...
 local StylePicker = {}
 ns.StylePicker = StylePicker
-local ipairs, pairs, wipe = ipairs, pairs, wipe
+local ipairs, pairs = ipairs, pairs
 local CARD_WIDTH = 158
 local CARD_HEIGHT = 196
 local CARD_GAP = 10
@@ -18,18 +18,17 @@ local DESCRIPTION_KEYS = {
     original = "STYLE_ORIGINAL_DESC",
     ledger = "STYLE_LEDGER_DESC",
     meters = "STYLE_METERS_DESC",
-    companion = "STYLE_COMPANION_DESC",
+    companion = "STYLE_STRIP_DESC",
 }
 local DESCRIPTION_FALLBACKS = {
     original = "The classic list from earlier versions.",
     ledger = "Big item level, stats grouped under headers.",
     meters = "A colored bar under every stat.",
-    companion = "Compact cells, plus a gear drawer on the character frame.",
 }
 local frame
 local cards = {}
 local selected
-local originalStyle
+local originalStyle, originalOrientation, originalPrevious
 local committed = false
 local function Text(parent, size, r, g, b)
     local fs = parent:CreateFontString(nil, "OVERLAY")
@@ -47,15 +46,14 @@ local function DrawListPreview(preview, grouped)
         big:SetPoint("TOP", preview, "TOP", 0, y)
         big:SetText(SAMPLE[1].value)
         y = y - 22
-        local header = Text(preview, 8, ns.GetAccentColor())
+        local header = Text(preview, 8)
         header:SetPoint("TOPLEFT", preview, "TOPLEFT", 10, y)
         header:SetText(ns.L.GROUP_SECONDARY or "Secondary")
         local line = preview:CreateTexture(nil, "ARTWORK")
         line:SetPoint("LEFT", header, "RIGHT", 4, 0)
         line:SetPoint("RIGHT", preview, "RIGHT", -10, 0)
         line:SetHeight(1)
-        local ar, ag, ab = ns.GetAccentColor()
-        line:SetColorTexture(ar, ag, ab, 0.3)
+        preview.headerText, preview.headerLine = header, line
         y = y - 14
     end
     for i = grouped and 2 or 1, #SAMPLE do
@@ -89,13 +87,14 @@ local function DrawMetersPreview(preview)
         local fill = preview:CreateTexture(nil, "OVERLAY")
         fill:SetPoint("TOPLEFT", track, "TOPLEFT", 0, 0)
         fill:SetHeight(3)
-        fill:SetWidth((CARD_WIDTH - 40) * s.pct / 50)
+        preview.fills = preview.fills or {}
+        preview.fills[#preview.fills + 1] = { texture = fill, share = s.pct / 50 }
         fill:SetColorTexture(r, g, b, 0.9)
         y = y - 25
     end
 end
-local function DrawCompanionPreview(preview)
-    local cellWidth = (CARD_WIDTH - 20) / 3
+local function DrawStripPreview(preview)
+    preview.cells = {}
     for i = 1, 6 do
         local s = SAMPLE[((i - 1) % 4) + 2]
         if i == 1 then s = SAMPLE[1] end
@@ -104,27 +103,48 @@ local function DrawCompanionPreview(preview)
         local r, g, b = StatColor(s.id)
         local label = Text(preview, 8, r, g, b)
         label:SetAlpha(0.7)
-        label:SetPoint("TOP", preview, "TOPLEFT", 10 + cellWidth * (col + 0.5), -12 - row * 34)
+        preview.cells[i] = { text = label, column = col + 0.5, y = -24 - row * 38 }
         label:SetText(s.short)
         local value = Text(preview, 11, r, g, b)
         value:SetPoint("TOP", label, "BOTTOM", 0, -2)
         value:SetText(s.value)
     end
-    local drawer = preview:CreateTexture(nil, "ARTWORK")
-    drawer:SetPoint("BOTTOMLEFT", preview, "BOTTOMLEFT", 10, 8)
-    drawer:SetPoint("BOTTOMRIGHT", preview, "BOTTOMRIGHT", -10, 8)
-    drawer:SetHeight(18)
-    drawer:SetColorTexture(1, 1, 1, 0.05)
-    local drawerText = Text(preview, 8, 0.7, 0.7, 0.7)
-    drawerText:SetPoint("CENTER", drawer, "CENTER", 0, 0)
-    drawerText:SetText(ns.L.STYLE_PREVIEW_DRAWER or "+ Gear drawer")
 end
 local PREVIEWS = {
     original = function(preview) DrawListPreview(preview, false) end,
     ledger = function(preview) DrawListPreview(preview, true) end,
     meters = DrawMetersPreview,
-    companion = DrawCompanionPreview,
+    companion = DrawStripPreview,
 }
+local function SizePreview(preview, width)
+    if not width or width < 40 then return end
+    for _, fill in ipairs(preview.fills or {}) do
+        fill.texture:SetWidth((width - 20) * fill.share)
+    end
+    for _, cell in ipairs(preview.cells or {}) do
+        cell.text:ClearAllPoints()
+        cell.text:SetPoint("TOP", preview, "TOPLEFT", 8 + (width - 16) / 3 * cell.column, cell.y)
+    end
+end
+function StylePicker.CreatePreview(parent, styleId, height)
+    local preview = CreateFrame("Frame", nil, parent)
+    preview:SetHeight(height)
+    if PREVIEWS[styleId] then
+        PREVIEWS[styleId](preview)
+    end
+    for _, region in ipairs({ preview:GetRegions() }) do
+        region.themeSkip = true
+    end
+    function preview:RefreshColors()
+        if not self.headerText then return end
+        local r, g, b = ns.GetAccentColor()
+        self.headerText:SetTextColor(r, g, b)
+        self.headerLine:SetColorTexture(r, g, b, 0.3)
+    end
+    preview:SetScript("OnSizeChanged", SizePreview)
+    preview:RefreshColors()
+    return preview
+end
 local function UpdateCards()
     for id, card in pairs(cards) do
         if id == selected then
@@ -143,7 +163,10 @@ local function MarkSeen()
 end
 local function PreviewStyle(id)
     if not ns.db or not id then return end
-    ns.db.style = id
+    ns.db.style = originalStyle
+    ns.db.orientation = originalOrientation
+    ns.db.stripPreviousOrientation = originalPrevious
+    ns.Styles.Select(id)
     if ns.StatsFrame then
         ns.StatsFrame:ApplyStyle()
     end
@@ -160,7 +183,7 @@ end
 local function Apply()
     committed = true
     if ns.db and selected then
-        ns.db.style = selected
+        PreviewStyle(selected)
         if ns.ConfigPanel and ns.ConfigPanel.ApplyStyleChange then
             ns.ConfigPanel.ApplyStyleChange()
             ns.ConfigPanel.RefreshActivePage()
@@ -170,45 +193,14 @@ local function Apply()
     frame:Hide()
 end
 local HEADER_HEIGHT = 44
-local rebuilding = false
-local themeButtons = {}
-local function UpdateThemeButtons()
-    local Widgets = ns.ConfigWidgets
-    for key, button in pairs(themeButtons) do
-        if key == ns.Theme.key then
-            Widgets.SetBorderColor(button, "accentGold", 1)
-            Widgets.ApplyFontColor(button.text, "accentGold")
-        else
-            Widgets.SetBorderColor(button, "buttonBorder", 1)
-            Widgets.ApplyFontColor(button.text, "buttonText")
-        end
-    end
-end
-local function StylePrimary(button)
-    local Widgets = ns.ConfigWidgets
-    Widgets.Paint(button.bg, "primary")
-    Widgets.SetBorderColor(button, "primaryBorder", 1)
-    Widgets.ApplyFontColor(button.text, "primaryText")
-    button:SetScript("OnEnter", function(self)
-        Widgets.Paint(self.bg, "primaryHover")
-    end)
-    button:SetScript("OnLeave", function(self)
-        Widgets.Paint(self.bg, "primary")
-        Widgets.SetBorderColor(self, "primaryBorder", 1)
-        Widgets.ApplyFontColor(self.text, "primaryText")
-    end)
-end
 local function Create()
-    if frame and frame.themeKey == ns.Theme.key then return frame end
+    if frame then return frame end
     local Widgets = ns.ConfigWidgets
     local L = ns.L
     local styles = ns.Styles.List()
     local width = PAD * 2 + #styles * CARD_WIDTH + (#styles - 1) * CARD_GAP
-    wipe(cards)
-    wipe(themeButtons)
     frame = CreateFrame("Frame", "CharacterStatsStylePicker", UIParent)
-    frame.themeKey = ns.Theme.key
-    frame:SetSize(width, HEADER_HEIGHT + 68 + CARD_HEIGHT + 52)
+    frame:SetSize(width, HEADER_HEIGHT + 42 + CARD_HEIGHT + 58)
     frame:SetPoint("CENTER", UIParent, "CENTER", 0, 60)
     frame:SetFrameStrata("DIALOG")
     frame:SetClampedToScreen(true)
@@ -222,41 +214,8 @@ local function Create()
     title:SetPoint("LEFT", frame, "TOPLEFT", PAD, -HEADER_HEIGHT / 2)
     ns.Theme.SetTitle(title, L.PICKER_TITLE or "Choose a look for CharacterStats")
     Widgets.ApplyFontColor(title, "title")
-    local themeLabel = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    themeLabel:SetPoint("TOPLEFT", frame, "TOPLEFT", PAD, -(HEADER_HEIGHT + 18))
-    themeLabel:SetText(L.PICKER_THEME or "Window theme")
-    Widgets.ApplyFontColor(themeLabel, "textMuted")
-    local previous
-    for _, key in ipairs(ns.Theme.ORDER) do
-        local button = Widgets.CreateFlatButton(frame, 110, 24, ns.Theme.GetName(key))
-        if previous then
-            button:SetPoint("LEFT", previous, "RIGHT", 6, 0)
-        else
-            button:SetPoint("LEFT", themeLabel, "RIGHT", 12, 0)
-        end
-        button:SetScript("OnClick", function()
-            if ns.Theme.key ~= key then
-                ns.Theme.Set(key)
-            end
-        end)
-        themeButtons[key] = button
-        previous = button
-    end
-    local buttonList = {}
-    for _, key in ipairs(ns.Theme.ORDER) do
-        buttonList[#buttonList + 1] = themeButtons[key]
-    end
-    Widgets.NormalizeButtonWidths(buttonList, 12)
-    local themeRowWidth = PAD * 2 + (themeLabel:GetStringWidth() or 0) + 12 + (#buttonList - 1) * 6
-    for _, button in ipairs(buttonList) do
-        themeRowWidth = themeRowWidth + button:GetWidth()
-    end
-    if themeRowWidth > width then
-        width = themeRowWidth
-        frame:SetWidth(width)
-    end
     local subtitle = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    subtitle:SetPoint("TOPLEFT", frame, "TOPLEFT", PAD, -(HEADER_HEIGHT + 44))
+    subtitle:SetPoint("TOPLEFT", frame, "TOPLEFT", PAD, -(HEADER_HEIGHT + 14))
     subtitle:SetPoint("RIGHT", frame, "RIGHT", -PAD, 0)
     subtitle:SetJustifyH("LEFT")
     subtitle:SetText(L.PICKER_SUBTITLE or "Click a look to preview it live, then click Use This Look to keep it. Change it any time with /cs style.")
@@ -264,26 +223,13 @@ local function Create()
     for index, style in ipairs(styles) do
         local card = CreateFrame("Button", nil, frame)
         card:SetSize(CARD_WIDTH, CARD_HEIGHT)
-        card:SetPoint("TOPLEFT", frame, "TOPLEFT", PAD + (index - 1) * (CARD_WIDTH + CARD_GAP), -(HEADER_HEIGHT + 68))
-        card.bg = card:CreateTexture(nil, "BACKGROUND")
-        card.bg:SetAllPoints()
-        card.bg:SetColorTexture(1, 1, 1, 1)
-        Widgets.Paint(card.bg, "surface")
-        Widgets.CreateBorder(card, 1)
-        local preview = CreateFrame("Frame", nil, card)
+        card:SetPoint("TOPLEFT", frame, "TOPLEFT", PAD + (index - 1) * (CARD_WIDTH + CARD_GAP), -(HEADER_HEIGHT + 42))
+        ns.Theme.Box(card, "surface", "border", ns.Theme.T.radius)
+        local preview = StylePicker.CreatePreview(card, style.id, PREVIEW_HEIGHT)
         preview:SetPoint("TOPLEFT", card, "TOPLEFT", 8, -8)
         preview:SetPoint("TOPRIGHT", card, "TOPRIGHT", -8, -8)
-        preview:SetHeight(PREVIEW_HEIGHT)
-        preview.bg = preview:CreateTexture(nil, "BACKGROUND")
-        preview.bg:SetAllPoints()
-        preview.bg:SetColorTexture(0.03, 0.03, 0.04, 1)
-        local draw = PREVIEWS[style.id]
-        if draw then
-            draw(preview)
-        end
-        for _, region in ipairs({ preview:GetRegions() }) do
-            region.themeSkip = true
-        end
+        ns.Theme.Box(preview, "field", "field", 0)
+        card.preview = preview
         card.name = card:CreateFontString(nil, "OVERLAY", "GameFontNormal")
         card.name.themeRole = "heading"
         card.name:SetPoint("TOPLEFT", preview, "BOTTOMLEFT", 2, -10)
@@ -307,7 +253,7 @@ local function Create()
     end
     local useButton = Widgets.CreateFlatButton(frame, 140, 26, L.PICKER_USE or "Use This Look")
     useButton:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -PAD, PAD)
-    StylePrimary(useButton)
+    Widgets.StylePrimary(useButton)
     useButton:SetScript("OnClick", Apply)
     local laterButton = Widgets.CreateFlatButton(frame, 110, 26, L.PICKER_LATER or "Pick Later")
     laterButton:SetPoint("RIGHT", useButton, "LEFT", -8, 0)
@@ -320,31 +266,11 @@ local function Create()
         MarkSeen()
         self:Hide()
     end)
-    frame:SetScript("OnHide", function()
-        if not rebuilding then
-            RevertPreview()
-        end
-    end)
+    frame:SetScript("OnHide", RevertPreview)
     ns.Theme.ApplyFonts(frame)
-    UpdateThemeButtons()
     frame:Hide()
     return frame
 end
-local function OnThemeChanged()
-    if not frame or not frame:IsShown() then return end
-    local point, relativeTo, relativePoint, x, y = frame:GetPoint(1)
-    rebuilding = true
-    frame:Hide()
-    rebuilding = false
-    Create()
-    if point then
-        frame:ClearAllPoints()
-        frame:SetPoint(point, relativeTo, relativePoint, x, y)
-    end
-    UpdateCards()
-    frame:Show()
-end
-ns.Theme.OnChange(OnThemeChanged)
 function StylePicker.Show()
     if InCombatLockdown() then
         ns.PrintMsg(ns.L.MSG_COMBAT_OPTIONS or "Cannot open options during combat.", "error")
@@ -353,7 +279,12 @@ function StylePicker.Show()
     Create()
     selected = ns.Styles.GetActive().id
     originalStyle = selected
+    originalOrientation = ns.db.orientation
+    originalPrevious = ns.db.stripPreviousOrientation
     committed = false
     UpdateCards()
+    for _, card in pairs(cards) do
+        card.preview:RefreshColors()
+    end
     frame:Show()
 end

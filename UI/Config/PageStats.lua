@@ -41,26 +41,22 @@ local function CreateStatsPage(container)
     local Widgets = CS.ConfigWidgets
     local L = CS.L
     local page = { rows = {}, orderIndices = {} }
-    local header = Widgets.CreateSectionHeader(container, L.SECTION_SHOWN_STATS or "Shown Stats")
-    header:SetPoint("TOPLEFT", container, "TOPLEFT", 0, -4)
-    header:SetPoint("TOPRIGHT", container, "TOPRIGHT", 0, -4)
     local hint = container:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    hint:SetPoint("TOPLEFT", header, "BOTTOMLEFT", 0, -6)
-    hint:SetPoint("TOPRIGHT", header, "BOTTOMRIGHT", 0, -6)
+    hint:SetPoint("TOPLEFT", container, "TOPLEFT", 0, 0)
+    hint:SetPoint("TOPRIGHT", container, "TOPRIGHT", -12, 0)
     hint:SetJustifyH("LEFT")
     hint:SetText(L.HINT_STATS or "Drag to reorder. Click a color to change it, right-click to reset it.")
-    Widgets.ApplyFontColor(hint, "textMuted", 0.8)
+    Widgets.ApplyFontColor(hint, "textMuted")
     local buttonBar = CreateFrame("Frame", nil, container)
     buttonBar:SetPoint("BOTTOMLEFT", container, "BOTTOMLEFT", 0, 0)
     buttonBar:SetPoint("BOTTOMRIGHT", container, "BOTTOMRIGHT", 0, 0)
-    buttonBar:SetHeight(22)
+    buttonBar:SetHeight(24)
     local buttons = {
-        Widgets.CreateFlatButton(buttonBar, 90, 22, L.BTN_ENABLE_ALL or "Enable All"),
-        Widgets.CreateFlatButton(buttonBar, 90, 22, L.BTN_DISABLE_ALL or "Disable All"),
-        Widgets.CreateFlatButton(buttonBar, 90, 22, L.BTN_RESET_COLORS or "Reset Colors"),
-        Widgets.CreateFlatButton(buttonBar, 90, 22, L.BTN_RESET_ORDER or "Reset Order"),
+        Widgets.CreateFlatButton(buttonBar, 90, 24, L.BTN_ENABLE_ALL or "Enable All"),
+        Widgets.CreateFlatButton(buttonBar, 90, 24, L.BTN_DISABLE_ALL or "Disable All"),
+        Widgets.CreateFlatButton(buttonBar, 90, 24, L.BTN_RESET_COLORS or "Reset Colors"),
+        Widgets.CreateFlatButton(buttonBar, 90, 24, L.BTN_RESET_ORDER or "Reset Order"),
     }
-    Widgets.NormalizeButtonWidths(buttons, 10)
     for i, btn in ipairs(buttons) do
         if i == 1 then
             btn:SetPoint("LEFT", buttonBar, "LEFT", 0, 0)
@@ -70,12 +66,12 @@ local function CreateStatsPage(container)
     end
     local listFrame = CreateFrame("Frame", nil, container)
     listFrame:SetPoint("TOPLEFT", hint, "BOTTOMLEFT", 0, -8)
-    listFrame:SetPoint("BOTTOMRIGHT", buttonBar, "TOPRIGHT", 0, 8)
+    listFrame:SetPoint("BOTTOMRIGHT", buttonBar, "TOPRIGHT", -12, 8)
     Widgets.CreateBorder(listFrame, 1)
     local scroll, content = ConfigPanel.CreateScrollPage(listFrame)
     scroll:ClearAllPoints()
     scroll:SetPoint("TOPLEFT", listFrame, "TOPLEFT", 1, -1)
-    scroll:SetPoint("BOTTOMRIGHT", listFrame, "BOTTOMRIGHT", -1, 1)
+    scroll:SetPoint("BOTTOMRIGHT", listFrame, "BOTTOMRIGHT", -11, 1)
     local function GetDragTargetIndex()
         local _, cursorY = GetCursorPosition()
         cursorY = cursorY / scroll:GetEffectiveScale()
@@ -102,7 +98,7 @@ local function CreateStatsPage(container)
             row:SetAlt(index % 2 == 0)
             row.toggle.text:SetText(stat.label)
             row.toggle:SetChecked(stat.enabled)
-            row.toggle:SetWidth(20 + row.toggle.text:GetStringWidth() + 8)
+            row.toggle:SetWidth(24 + row.toggle.text:GetStringWidth() + 8)
             row._visualIndex = index
             row._orderIndex = stat.orderIndex
             row.toggle:SetOnClick(function(toggle)
@@ -171,6 +167,9 @@ local function CreateStatsPage(container)
         for i = #layoutStats + 1, #self.rows do
             self.rows[i]:Hide()
         end
+        for _, btn in ipairs(buttons) do
+            btn:SetWidth(math.ceil(btn.text:GetStringWidth() or 60) + 24)
+        end
         content:SetHeight(math.abs(y) + 4)
         CS.Theme.ApplyFonts(content)
     end
@@ -216,8 +215,6 @@ local function CreateStatsPage(container)
     return page
 end
 ConfigPanel.RegisterPage("stats", {
-    label = CS.L.NAV_STATS or "Stats",
     labelKey = "NAV_STATS",
-    order = 2,
     create = CreateStatsPage,
 })

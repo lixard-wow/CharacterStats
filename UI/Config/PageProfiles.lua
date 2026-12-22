@@ -1,36 +1,26 @@
 local addonName, CS = ...
 local ConfigPanel = CS.ConfigPanel
-local ROW_HEIGHT = 22
-local ROW_GAP = 6
+local function Nothing() end
 local function DisplayName(name)
     if name == "Default" then
-        return CS.L.PROFILE_DEFAULT or "Default"
+        return CS.L.PROFILE_DEFAULT
     end
     local className = UnitClass("player")
-    if className and CS.GetSpecNames then
-        local format = CS.L.PROFILE_SPEC_CLASS or "%s %s"
+    if className then
+        local format = CS.L.PROFILE_SPEC_CLASS
         for _, specName in ipairs(CS.GetSpecNames()) do
             if name == string.format(format, specName, className) or name == specName .. " " .. className then
-                return specName
+                return CS.GetSpecLabel(specName)
             end
         end
     end
     return name
 end
-local function SetButtonEnabled(btn, enabled)
-    if enabled then
-        btn:Enable()
-        CS.ConfigWidgets.ApplyFontColor(btn.text, "textMuted")
-    else
-        btn:Disable()
-        btn.text:SetTextColor(0.4, 0.4, 0.4)
-    end
-end
-local function GetSpecProfileNameSet(specs)
+local function GetSpecProfileNameSet()
     local set = {}
-    for _, specName in ipairs(specs) do
+    for _, specName in ipairs(CS.GetSpecNames()) do
         set[specName] = true
-        set[CS.GetSpecProfile(specName)] = true
+        set[CS.GetSpecProfileName(specName)] = true
     end
     return set
 end
@@ -51,235 +41,161 @@ local function SwitchTo(name)
     CS.SwitchProfile(name)
     ConfigPanel.RefreshAfterProfileChange()
 end
-local function CreateDropdownRow(parent, labelText, y)
-    local row = CreateFrame("Frame", nil, parent)
-    row:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, y)
-    row:SetPoint("TOPRIGHT", parent, "TOPRIGHT", 0, y)
-    row:SetHeight(ROW_HEIGHT)
-    local label = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    label:SetPoint("LEFT", row, "LEFT", 0, 0)
-    label:SetPoint("RIGHT", row, "CENTER", -8, 0)
-    label:SetJustifyH("LEFT")
-    label:SetText(labelText)
-    CS.ConfigWidgets.ApplyFontColor(label, "textMuted")
-    local _, dropdown = CS.ConfigWidgets.CreateDropdown(row, "", 150, { fixedWidth = true })
-    dropdown:ClearAllPoints()
-    dropdown:SetPoint("LEFT", row, "CENTER", 8, 0)
-    dropdown:SetPoint("RIGHT", row, "RIGHT", 0, 0)
-    dropdown:SetHeight(ROW_HEIGHT)
-    return row, label, dropdown
+local function SpecsOn()
+    return CS.IsSpecProfilesEnabled() == true
 end
-local function CreateProfilesPage(container)
-    local Widgets = CS.ConfigWidgets
+local function SpecsOff()
+    return not SpecsOn()
+end
+local function ProfileItems()
+    local items = {}
+    for _, name in ipairs(CS.GetProfileList()) do
+        items[#items + 1] = { value = name, text = DisplayName(name) }
+    end
+    return items
+end
+local function SpecProfileItems()
+    local items = ProfileItems()
+    local listed = {}
+    for _, item in ipairs(items) do
+        listed[item.value] = true
+    end
+    for _, specName in ipairs(CS.GetSpecNames()) do
+        local name = CS.GetSpecProfile(specName)
+        if not listed[name] then
+            listed[name] = true
+            items[#items + 1] = { value = name, text = DisplayName(name) }
+        end
+    end
+    return items
+end
+local function NewProfile(page)
     local L = CS.L
-    local page = { specRows = {} }
-    local specs = CS.GetSpecNames() or {}
-    local _, content = ConfigPanel.CreateScrollPage(container)
-    local y = -4
-    local header = Widgets.CreateSectionHeader(content, L.HEADER_PROFILES or "Profiles")
-    header:SetPoint("TOPLEFT", content, "TOPLEFT", 0, y)
-    header:SetPoint("TOPRIGHT", content, "TOPRIGHT", 0, y)
-    y = y - 18 - ROW_GAP
-    local _, profileLabel, profileDrop = CreateDropdownRow(content, L.LABEL_ACTIVE_PROFILE or "Active Profile", y)
-    y = y - ROW_HEIGHT - ROW_GAP
-    local buttonRow = CreateFrame("Frame", nil, content)
-    buttonRow:SetPoint("TOPLEFT", content, "TOPLEFT", 0, y)
-    buttonRow:SetPoint("TOPRIGHT", content, "TOPRIGHT", 0, y)
-    buttonRow:SetHeight(ROW_HEIGHT)
-    local newBtn = Widgets.CreateFlatButton(buttonRow, 80, ROW_HEIGHT, L.BTN_NEW or "New")
-    local copyBtn = Widgets.CreateFlatButton(buttonRow, 80, ROW_HEIGHT, L.BTN_COPY or "Copy")
-    local deleteBtn = Widgets.CreateFlatButton(buttonRow, 80, ROW_HEIGHT, L.BTN_DELETE or "Delete")
-    local resetBtn = Widgets.CreateFlatButton(buttonRow, 80, ROW_HEIGHT, L.BTN_RESET or "Reset")
-    local buttons = { newBtn, copyBtn, deleteBtn, resetBtn }
-    Widgets.NormalizeButtonWidths(buttons, 10)
-    for i, btn in ipairs(buttons) do
-        if i == 1 then
-            btn:SetPoint("LEFT", buttonRow, "CENTER", 8, 0)
-        else
-            btn:SetPoint("LEFT", buttons[i - 1], "RIGHT", 6, 0)
+    CS.ConfigWidgets.CreateInputPopup(L.POPUP_NEW_PROFILE_TITLE, L.POPUP_NEW_PROFILE_DESC, BuildUniqueName(L.PROFILE_NEW_BASE), function(name)
+        if GetSpecProfileNameSet()[name] or not CS.CreateProfile(name) then
+            return false
         end
-    end
-    y = y - ROW_HEIGHT - 14
-    local specHeader = Widgets.CreateSectionHeader(content, L.HEADER_SPEC_PROFILES or "Specialization Profiles")
-    specHeader:SetPoint("TOPLEFT", content, "TOPLEFT", 0, y)
-    specHeader:SetPoint("TOPRIGHT", content, "TOPRIGHT", 0, y)
-    y = y - 18 - ROW_GAP
-    local specCheck = Widgets.CreateToggle(content, L.LABEL_SPEC_AUTO_SWITCH or "Automatically switch by specialization")
-    specCheck:SetPoint("TOPLEFT", content, "TOPLEFT", 0, y)
-    y = y - 20 - ROW_GAP
-    for _, specName in ipairs(specs) do
-        local row, label, drop = CreateDropdownRow(content, specName, y)
-        page.specRows[#page.specRows + 1] = { specName = specName, row = row, label = label, drop = drop }
-        drop:SetCallback(function(value)
-            CS.SetSpecProfile(specName, value)
-            if specName == CS.GetCurrentSpecName() and CS.IsSpecProfilesEnabled() then
-                SwitchTo(value)
-            end
-            page:Refresh()
-        end)
-        y = y - ROW_HEIGHT - ROW_GAP
-    end
-    content:SetHeight(math.abs(y) + 8)
-    function page:Refresh()
-        local globalItems = {}
-        local allItems = {}
-        for _, name in ipairs(CS.GetProfileList()) do
-            local item = { value = name, text = DisplayName(name) }
-            globalItems[#globalItems + 1] = item
-            allItems[#allItems + 1] = item
-        end
-        for _, specName in ipairs(specs) do
-            local name = CS.GetSpecProfile(specName)
-            local exists = false
-            for _, item in ipairs(allItems) do
-                if item.value == name then
-                    exists = true
-                    break
-                end
-            end
-            if not exists then
-                allItems[#allItems + 1] = { value = name, text = DisplayName(name) }
-            end
-        end
-        local active = CS.GetActiveProfile()
-        profileDrop:SetItems(globalItems)
-        profileDrop:SetValue(active, DisplayName(active))
-        local specEnabled = CS.IsSpecProfilesEnabled() == true
-        specCheck:SetChecked(specEnabled)
-        if specEnabled then
-            profileDrop:Disable()
-            profileLabel:SetTextColor(0.4, 0.4, 0.4)
-        else
-            profileDrop:Enable()
-            Widgets.ApplyFontColor(profileLabel, "textMuted")
-        end
-        SetButtonEnabled(newBtn, not specEnabled)
-        SetButtonEnabled(copyBtn, not specEnabled)
-        SetButtonEnabled(deleteBtn, not specEnabled)
-        for _, spec in ipairs(self.specRows) do
-            spec.drop:SetItems(allItems)
-            local name = CS.GetSpecProfile(spec.specName)
-            spec.drop:SetValue(name, DisplayName(name))
-            if specEnabled then
-                spec.drop:Enable()
-                Widgets.ApplyFontColor(spec.label, "textMuted")
-            else
-                spec.drop:Disable()
-                spec.label:SetTextColor(0.4, 0.4, 0.4)
-            end
-        end
-    end
-    profileDrop:SetCallback(function(value)
-        SwitchTo(value)
+        SwitchTo(name)
         page:Refresh()
-    end)
-    specCheck:SetOnClick(function(self)
-        CS.SetSpecProfilesEnabled(self:GetChecked())
+        return true
+    end, L.BTN_OK, L.BTN_CANCEL)
+end
+local function CopyProfile(page)
+    local L = CS.L
+    local source = CS.GetActiveProfile()
+    local suggested = BuildUniqueName(string.format(L.PROFILE_COPY_BASE, DisplayName(source)))
+    CS.ConfigWidgets.CreateInputPopup(L.POPUP_COPY_PROFILE_TITLE, L.POPUP_COPY_PROFILE_DESC, suggested, function(name)
+        if GetSpecProfileNameSet()[name] then
+            return false
+        end
+        CS.FlushProfileSave()
+        if not CS.CopyProfile(source, name) then
+            return false
+        end
+        page:Refresh()
+        return true
+    end, L.BTN_OK, L.BTN_CANCEL)
+end
+local function DeleteProfile(page)
+    local L = CS.L
+    local reserved = GetSpecProfileNameSet()
+    local deletable = {}
+    for _, item in ipairs(ProfileItems()) do
+        if item.value ~= "Default" and not reserved[item.value] then
+            deletable[#deletable + 1] = item
+        end
+    end
+    if #deletable == 0 then
+        CS.ConfigWidgets.CreatePopup(L.POPUP_DELETE_PROFILE_TITLE, L.POPUP_DELETE_NONE, nil, L.BTN_OK, L.BTN_CANCEL)
+        return
+    end
+    CS.ConfigWidgets.CreateSelectPopup(L.POPUP_DELETE_PROFILE_TITLE, L.POPUP_DELETE_SELECT, deletable, deletable[1].value, function(name)
+        if not name or name == "Default" or reserved[name] or not (CS.db and CS.db.profiles) then
+            return false
+        end
+        if name == CS.GetActiveProfile() then
+            SwitchTo("Default")
+        end
+        CS.db.profiles[name] = nil
+        page:Refresh()
+        return true
+    end, L.BTN_DELETE, L.BTN_CANCEL)
+end
+local function ResetProfile(page)
+    local L = CS.L
+    local body = string.format(L.POPUP_RESET_PROFILE_DESC, DisplayName(CS.GetActiveProfile()))
+    CS.ConfigWidgets.CreatePopup(L.POPUP_RESET_PROFILE_TITLE, body, function()
+        CS.ResetActiveProfile()
         ConfigPanel.RefreshAfterProfileChange()
         page:Refresh()
-    end)
-    local function IsReservedName(name)
-        return GetSpecProfileNameSet(specs)[name] == true
+    end, L.BTN_RESET, L.BTN_CANCEL)
+end
+local function ResetEverything(page)
+    local L = CS.L
+    CS.ConfigWidgets.CreatePopup(L.POPUP_RESET_PROFILES_TITLE, L.POPUP_RESET_PROFILES_DESC, function()
+        CS.ResetToDefaults()
+        ConfigPanel.RefreshAfterProfileChange()
+        page:Refresh()
+    end, L.BTN_RESET, L.BTN_CANCEL)
+end
+local function BuildEntries(L)
+    local entries = {
+        {
+            kind = "dropdown", label = L.LABEL_ACTIVE_PROFILE, items = ProfileItems, dynamicItems = true,
+            get = function() return CS.GetActiveProfile() end,
+            set = function(_, value) SwitchTo(value) end,
+            onChange = Nothing, hidden = SpecsOn,
+        },
+        {
+            kind = "note", hidden = SpecsOff,
+            text = function() return string.format(L.HINT_SPEC_ACTIVE, DisplayName(CS.GetActiveProfile())) end,
+        },
+        {
+            kind = "buttons",
+            buttons = {
+                { label = L.BTN_NEW, onClick = NewProfile, hidden = SpecsOn },
+                { label = L.BTN_COPY, onClick = CopyProfile, hidden = SpecsOn },
+                { label = L.BTN_DELETE, onClick = DeleteProfile, hidden = SpecsOn },
+                { label = L.BTN_RESET_PROFILE, onClick = ResetProfile },
+            },
+        },
+    }
+    local specs = CS.GetSpecNames()
+    if #specs > 0 then
+        entries[#entries + 1] = { kind = "header", label = L.HEADER_SPEC_PROFILES }
+        entries[#entries + 1] = {
+            kind = "toggle", label = L.LABEL_SPEC_AUTO_SWITCH,
+            get = SpecsOn,
+            set = function(_, value) CS.SetSpecProfilesEnabled(value) end,
+            onChange = ConfigPanel.RefreshAfterProfileChange,
+        }
+        entries[#entries + 1] = { kind = "note", text = L.HINT_SPEC_PROFILES, hidden = SpecsOn }
+        for _, specName in ipairs(specs) do
+            entries[#entries + 1] = {
+                kind = "dropdown", label = CS.GetSpecLabel(specName), items = SpecProfileItems, dynamicItems = true,
+                get = function() return CS.GetSpecProfile(specName) end,
+                set = function(_, value)
+                    CS.SetSpecProfile(specName, value)
+                    if specName == CS.GetCurrentSpecName() then
+                        SwitchTo(value)
+                    end
+                end,
+                onChange = Nothing, hidden = SpecsOff,
+            }
+        end
     end
-    newBtn:SetScript("OnClick", function()
-        Widgets.CreateInputPopup(
-            L.POPUP_NEW_PROFILE_TITLE or "New Profile",
-            L.POPUP_NEW_PROFILE_DESC or "Enter a name for the new profile.",
-            BuildUniqueName(L.PROFILE_NEW_BASE or "New Profile"),
-            function(name)
-                if IsReservedName(name) or not CS.CreateProfile(name) then
-                    return false
-                end
-                SwitchTo(name)
-                page:Refresh()
-                return true
-            end,
-            L.BTN_OK or "OK",
-            L.BTN_CANCEL or "Cancel"
-        )
-    end)
-    copyBtn:SetScript("OnClick", function()
-        local source = CS.GetActiveProfile()
-        Widgets.CreateInputPopup(
-            L.POPUP_COPY_PROFILE_TITLE or "Copy Profile",
-            L.POPUP_COPY_PROFILE_DESC or "Copy the current profile to a new one.",
-            BuildUniqueName(string.format(L.PROFILE_COPY_BASE or "Copy of %s", DisplayName(source))),
-            function(name)
-                if IsReservedName(name) then
-                    return false
-                end
-                if CS.FlushProfileSave then
-                    CS.FlushProfileSave()
-                end
-                if not CS.CopyProfile(source, name) then
-                    return false
-                end
-                page:Refresh()
-                return true
-            end,
-            L.BTN_OK or "OK",
-            L.BTN_CANCEL or "Cancel"
-        )
-    end)
-    deleteBtn:SetScript("OnClick", function()
-        local reserved = GetSpecProfileNameSet(specs)
-        local deletable = {}
-        for _, name in ipairs(CS.GetProfileList()) do
-            if name ~= "Default" and not reserved[name] then
-                deletable[#deletable + 1] = { value = name, text = DisplayName(name) }
-            end
-        end
-        if #deletable == 0 then
-            Widgets.CreatePopup(
-                L.POPUP_DELETE_PROFILE_TITLE or "Delete Profile",
-                L.POPUP_DELETE_NONE or "No profiles to delete. Default and specialization profiles cannot be deleted.",
-                nil,
-                L.BTN_OK or "OK",
-                nil
-            )
-            return
-        end
-        Widgets.CreateSelectPopup(
-            L.POPUP_DELETE_PROFILE_TITLE or "Delete Profile",
-            L.POPUP_DELETE_SELECT or "Select a profile to delete:",
-            deletable,
-            deletable[1].value,
-            function(name)
-                if not name or name == "Default" or reserved[name] or not (CS.db and CS.db.profiles) then
-                    return false
-                end
-                if name == CS.GetActiveProfile() then
-                    SwitchTo("Default")
-                end
-                CS.db.profiles[name] = nil
-                page:Refresh()
-                return true
-            end,
-            L.BTN_DELETE or "Delete",
-            L.BTN_CANCEL or "Cancel"
-        )
-    end)
-    resetBtn:SetScript("OnClick", function()
-        Widgets.CreatePopup(
-            L.POPUP_RESET_PROFILES_TITLE or "Reset Profiles",
-            L.POPUP_RESET_PROFILES_DESC or "Reset all profiles? This cannot be undone.",
-            function()
-                if CS.ResetToDefaults then
-                    CS.ResetToDefaults()
-                    ConfigPanel.RefreshAfterProfileChange()
-                    ConfigPanel.RefreshStatsFrame()
-                    page:Refresh()
-                end
-            end,
-            L.BTN_RESET or "Reset",
-            L.BTN_CANCEL or "Cancel"
-        )
-    end)
-    return page
+    if CS.IS_FOREVER then
+        entries[#entries + 1] = {
+            kind = "note", text = L.HINT_DUAL_SPEC_LOCKED,
+            hidden = function() return SpecsOff() or CS.HasDualSpec() end,
+        }
+    end
+    entries[#entries + 1] = { kind = "header", label = L.SECTION_START_OVER }
+    entries[#entries + 1] = { kind = "buttons", buttons = { { label = L.BTN_RESET_ALL, onClick = ResetEverything, danger = true } } }
+    entries[#entries + 1] = { kind = "note", text = L.HINT_RESET_ALL }
+    return entries
 end
 ConfigPanel.RegisterPage("profiles", {
-    label = CS.L.NAV_PROFILES or "Profiles",
     labelKey = "NAV_PROFILES",
-    order = 4,
-    create = CreateProfilesPage,
+    entries = BuildEntries,
 })

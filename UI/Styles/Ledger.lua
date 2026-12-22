@@ -172,7 +172,7 @@ local function CreateStatsRenderer(parent, original)
         return x - H_SPACING + H_PAD + PAD, rowHeight + PAD * 2
     end
     local function LayoutVertical(self, stats, db, fontPath, rowHeight)
-        local grouped = not original and db.groupedLayout ~= false
+        local grouped = not original
         local alignMode = db.alignMode or "justify"
         local y = -PAD
         local maxWidth = 0

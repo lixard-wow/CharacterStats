@@ -50,28 +50,25 @@ local HELP_KEYS = {
     "CMD_TOGGLE",
     "CMD_CONFIG",
     "CMD_STYLE",
-    "CMD_THEME",
     "CMD_LOCALE",
     "CMD_RESET",
     "CMD_RESET_MINIMAP",
     "CMD_SHOW",
     "CMD_HIDE",
     "CMD_REFRESH",
+    "CMD_HELP",
 }
 SLASH_CHARACTERSTATS1 = "/cs"
 SLASH_CHARACTERSTATS2 = "/charstats"
 SLASH_CHARACTERSTATS3 = "/cstats"
 SlashCmdList["CHARACTERSTATS"] = function(msg)
     msg = string.lower(string.trim(msg or ""))
-    if msg == "config" or msg == "options" or msg == "opt" then
+    if msg == "config" or msg == "options" or msg == "opt" or msg == "theme" then
         ns.ConfigPanel:Open()
     elseif msg == "style" or msg == "look" then
         ns.StylePicker.Show()
     elseif msg == "locale" or msg == "language" or msg == "lang" then
         ns.LocalePicker.Show()
-    elseif msg == "theme" then
-        ns.Theme.Cycle()
-        PrintMsg(string.format(ns.L.MSG_THEME_SET or "Window theme: %s", ns.Theme.GetName(ns.Theme.key)))
     elseif msg == "toggle" then
         ns.StatsFrame:Toggle()
     elseif msg == "show" then
@@ -220,6 +217,23 @@ function ns.QueueRefresh(reason, opts)
         end
     end)
 end
+function ns.ApplyProfile()
+    local db = ns.db
+    ns.Stats:Invalidate()
+    ns.StatsFrame:RestorePosition()
+    ns.StatsFrame:ApplyStyle()
+    local statsFrame = ns.StatsFrame:GetFrame()
+    if statsFrame then
+        statsFrame:SetClampedToScreen(db.clampToScreen ~= false)
+    end
+    if db.showFrame then ns.StatsFrame:Show() else ns.StatsFrame:Hide() end
+    if db.paperdollEnabled then ns.PaperdollPanel:Init() else ns.PaperdollPanel:Detach() end
+    ns.PaperdollPanel:Refresh()
+    ns.GearBadges.Apply()
+    ns.CharacterButton.Apply()
+    ns.CharacterWidth.Apply()
+    if db.showMinimapButton then ns.MinimapButton:Show() else ns.MinimapButton:Hide() end
+end
 local GEAR_REFRESH_DELAY = 0.1
 local gearRefreshPending = false
 local function QueueGearRefresh()
@@ -246,6 +260,7 @@ eventFrame:SetScript("OnEvent", function(self, event, arg1, ...)
             end
         end
         ns.db = CharacterStatsDB
+        ns.MigrateUngroupedLedger(ns.db)
         EnsureTableDefaults(ns.db, ns.DEFAULTS, "stats")
         if not rawget(ns.db, "statOrder") then
             ns.db.statOrder = {}
@@ -342,26 +357,10 @@ eventFrame:SetScript("OnEvent", function(self, event, arg1, ...)
                 ns.SwitchProfile("Default")
             end
         end
-        if ns.db.paperdollEnabled then
-            ns.PaperdollPanel:Init()
-        end
-        if ns.db.showFrame then
-            ns.StatsFrame:Show()
-        end
-        if ns.GearBadges then
-            ns.GearBadges.Apply()
-        end
-        if ns.CharacterButton then
-            ns.CharacterButton.Apply()
-        end
-        if ns.CharacterWidth then
-            ns.CharacterWidth.Apply()
-        end
+        ns.loggedIn = true
+        ns.ApplyProfile()
         if ns.Integrations then
             C_Timer.After(4, ns.Integrations.CheckOnLogin)
-        end
-        if ns.db.showMinimapButton then
-            ns.MinimapButton:Show()
         end
         return
     end
@@ -426,7 +425,7 @@ eventFrame:SetScript("OnEvent", function(self, event, arg1, ...)
        event == "ACTIVE_TALENT_GROUP_CHANGED" or
        event == "UPDATE_SHAPESHIFT_FORM" then
         if ns.InvalidatePlayerIdentityCache then ns.InvalidatePlayerIdentityCache() end
-        if event == "PLAYER_SPECIALIZATION_CHANGED" and ns.OnSpecChanged then
+        if (event == "PLAYER_SPECIALIZATION_CHANGED" or (ns.IS_FOREVER and event == "ACTIVE_TALENT_GROUP_CHANGED")) and ns.OnSpecChanged then
             ns.OnSpecChanged()
         end
         ns.Stats:InvalidateRole(event == "PLAYER_SPECIALIZATION_CHANGED")

@@ -172,6 +172,7 @@ local function GetUpgradeText(entry, mode)
     local name = ns.L["TRACK_" .. entry.track:upper()]
     return name and (rank .. " " .. name) or rank
 end
+GearBadges.GetUpgradeText = GetUpgradeText
 local function PlaceOnIcon(region, badge, anchor, x, y)
     local insetX = anchor:find("LEFT") and 1 or (anchor:find("RIGHT") and -1 or 0)
     local insetY = anchor:find("TOP") and -LEVEL_INSET or (anchor:find("BOTTOM") and LEVEL_INSET or 0)
@@ -257,6 +258,7 @@ local function LayoutSlot(badge, db)
         end
     end
 end
+GearBadges.LayoutSlot = LayoutSlot
 local function GetBadge(slot)
     local badge = badges[slot]
     if badge then return badge end
@@ -300,6 +302,13 @@ local TRACK_COLOR_KEYS = {
 function GearBadges.GetTrackColor(db, track)
     return GearBadges.GetColor(db, TRACK_COLOR_KEYS[track] or "gearColorOther")
 end
+function GearBadges.GetItemColor(db, entry)
+    if not ns.IS_RETAIL and entry.quality then
+        local r, g, b = C_Item.GetItemQualityColor(entry.quality)
+        if r then return r, g, b end
+    end
+    return GearBadges.GetTrackColor(db, entry.track)
+end
 local function HideAll()
     for _, badge in pairs(badges) do
         badge:Hide()
@@ -313,7 +322,7 @@ function GearBadges.Refresh()
     local db = ns.db
     if not db or not PaperDollFrame or not PaperDollFrame:IsShown() then return end
     local showLevels = db.gearBadges ~= false
-    local showUpgrade = db.gearUpgrade == true
+    local showUpgrade = db.gearUpgrade == true and not ns.IS_FOREVER
     local showFlags = db.gearFlags ~= false
     local showDetails = db.gearDetails ~= false
     if ns.Integrations and ns.Integrations.SlotInfoTaken() then
@@ -331,7 +340,7 @@ function GearBadges.Refresh()
         if badge then
             if entry and entry.link then
                 ApplyLevelLayout(badge, db)
-                local r, g, b = GearBadges.GetTrackColor(db, entry.track)
+                local r, g, b = GearBadges.GetItemColor(db, entry)
                 if showLevels and entry.itemLevel then
                     badge.level:SetText(string.format("%d", entry.itemLevel))
                     badge.level:SetTextColor(r, g, b)

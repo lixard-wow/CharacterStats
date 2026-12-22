@@ -51,13 +51,10 @@ local function UpdateButtons()
     end
 end
 local function Create()
-    if frame and frame.themeKey == ns.Theme.key then return frame end
-    if frame then frame:Hide() end
+    if frame then return frame end
     local Widgets = ns.ConfigWidgets
     local L = ns.L
-    wipe(buttons)
     frame = CreateFrame("Frame", "CharacterStatsLocalePicker", UIParent)
-    frame.themeKey = ns.Theme.key
     frame:SetFrameStrata("DIALOG")
     frame:SetClampedToScreen(true)
     frame:EnableMouse(true)

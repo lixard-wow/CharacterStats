@@ -20,7 +20,7 @@ local function Paint(tex, key, alpha)
 end
 local function Radius()
     local T = CS.Theme.Get()
-    return T.buttonRadius or 0
+    return T.radius
 end
 Widgets.Paint = Paint
 function Widgets.BindEscapeToClose(popup, onEscape)
@@ -37,28 +37,6 @@ function Widgets.BindEscapeToClose(popup, onEscape)
             onEscape(self)
         end
     end)
-end
-local accentTextures = {}
-local accentFontStrings = {}
-function Widgets.RegisterAccentTexture(tex, alpha)
-    if tex then accentTextures[tex] = alpha or 1 end
-end
-function Widgets.RegisterAccentFontString(fs, alpha)
-    if fs then accentFontStrings[fs] = alpha or 1 end
-end
-function Widgets.RefreshThemeColors()
-    CS.Theme.Load()
-    local c = Widgets.GetColor("accentGold")
-    for tex, alpha in pairs(accentTextures) do
-        if tex and tex.SetColorTexture then
-            tex:SetColorTexture(c.r, c.g, c.b, alpha)
-        end
-    end
-    for fs, alpha in pairs(accentFontStrings) do
-        if fs and fs.SetTextColor then
-            fs:SetTextColor(c.r, c.g, c.b, alpha)
-        end
-    end
 end
 function Widgets.GetColor(key)
     local c = ThemeColor(key)
@@ -170,36 +148,68 @@ function Widgets.NormalizeButtonWidths(buttons, padding)
     end
     return finalWidth
 end
+function Widgets.SetButtonEnabled(btn, enabled)
+    enabled = enabled and true or false
+    if btn._themeEnabled == enabled then return end
+    btn._themeEnabled = enabled
+    btn:SetEnabled(enabled)
+    Paint(btn.bg, "button")
+    Widgets.SetBorderColor(btn, "buttonBorder")
+    Widgets.ApplyFontColor(btn.text, enabled and "buttonText" or "disabled")
+end
+function Widgets.StylePrimary(btn)
+    Paint(btn.bg, "primary")
+    Widgets.SetBorderColor(btn, "primaryBorder", 1)
+    Widgets.ApplyFontColor(btn.text, "primaryText")
+    btn:SetScript("OnEnter", function(self)
+        Paint(self.bg, "primaryHover")
+    end)
+    btn:SetScript("OnLeave", function(self)
+        Paint(self.bg, "primary")
+    end)
+    btn:SetScript("OnMouseDown", nil)
+    btn:SetScript("OnMouseUp", nil)
+end
+function Widgets.StyleDanger(btn)
+    local function Rest(self)
+        Paint(self.bg, "button")
+        Widgets.SetBorderColor(self, "danger", 1)
+        Widgets.ApplyFontColor(self.text, "dangerText")
+    end
+    Rest(btn)
+    btn:SetScript("OnLeave", Rest)
+end
 function Widgets.CreateToggle(parent, labelText)
     local toggle = CreateFrame("Button", nil, parent)
     toggle:SetHeight(18)
     toggle:EnableMouse(true)
     toggle:RegisterForClicks("LeftButtonUp")
-    local BOX_SIZE = 14
-    local CHECK_INSET = 3
+    local BOX_SIZE = 16
     toggle.box = CreateFrame("Frame", nil, toggle)
     toggle.box:SetPoint("LEFT", toggle, "LEFT", 0, 0)
     toggle.box:SetSize(BOX_SIZE, BOX_SIZE)
-    toggle.box.bg = toggle.box:CreateTexture(nil, "BACKGROUND")
-    toggle.box.bg:SetAllPoints()
-    toggle.box.bg:SetColorTexture(1, 1, 1, 1)
-    Paint(toggle.box.bg, "field")
-    Widgets.CreateBorder(toggle.box, 1)
+    toggle.box.bg = CS.Theme.Box(toggle.box, "field", "border", 0)
     toggle.check = toggle.box:CreateTexture(nil, "ARTWORK")
-    toggle.check:SetPoint("TOPLEFT", toggle.box, "TOPLEFT", CHECK_INSET, -CHECK_INSET)
-    toggle.check:SetPoint("BOTTOMRIGHT", toggle.box, "BOTTOMRIGHT", -CHECK_INSET, CHECK_INSET)
-    Widgets.ApplyTextureColor(toggle.check, "accentGold", 0.85)
-    Widgets.RegisterAccentTexture(toggle.check, 0.85)
+    toggle.check:SetPoint("CENTER")
+    toggle.check:SetSize(12, 12)
+    toggle.check:SetTexture(CS.Theme.ART .. "icon_check")
+    Paint(toggle.check, "primaryText")
     toggle.check:Hide()
     toggle.text = toggle:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    toggle.text:SetPoint("LEFT", toggle.box, "RIGHT", 6, 0)
+    toggle.text:SetPoint("LEFT", toggle.box, "RIGHT", 8, 0)
     toggle.text:SetText(labelText or "")
     Widgets.ApplyFontColor(toggle.text, "textMuted")
-    toggle:SetWidth(BOX_SIZE + 6 + (toggle.text:GetStringWidth() or 0) + 8)
+    toggle:SetWidth(BOX_SIZE + 8 + (toggle.text:GetStringWidth() or 0) + 8)
     toggle._checked = false
+    local function UpdateBorder(self)
+        local lit = self._checked or self._hovered
+        Widgets.SetBorderColor(self.box, lit and "accentGold" or "border", 1)
+    end
     function toggle:SetChecked(checked)
         self._checked = checked == true
         self.check:SetShown(self._checked)
+        Paint(self.box.bg, self._checked and "accent" or "field")
+        UpdateBorder(self)
     end
     function toggle:GetChecked()
         return self._checked == true
@@ -207,12 +217,21 @@ function Widgets.CreateToggle(parent, labelText)
     function toggle:SetOnClick(handler)
         self._clickHandler = handler
     end
+    toggle:SetScript("OnEnter", function(self)
+        self._hovered = true
+        UpdateBorder(self)
+    end)
+    toggle:SetScript("OnLeave", function(self)
+        self._hovered = false
+        UpdateBorder(self)
+    end)
     toggle:SetScript("OnClick", function(self)
         self:SetChecked(not self:GetChecked())
         if self._clickHandler then
             self._clickHandler(self)
         end
     end)
+    toggle:SetChecked(false)
     return toggle
 end
 function Widgets.CreateSlider(parent, opts)
@@ -231,7 +250,7 @@ function Widgets.CreateSlider(parent, opts)
     s.valueText:SetPoint("TOPRIGHT", s, "TOPRIGHT", 0, opts.valueOffsetY or 0)
     s.valueText:SetJustifyH("RIGHT")
     Widgets.ApplyFontColor(s.valueText, "textMuted")
-    local trackHeight = 4
+    local trackHeight = 12
     s.track = CreateFrame("Frame", nil, s)
     s.track:SetPoint("BOTTOMLEFT", s, "BOTTOMLEFT", 0, 0)
     s.track:SetPoint("BOTTOMRIGHT", s, "BOTTOMRIGHT", 0, 0)
@@ -247,27 +266,21 @@ function Widgets.CreateSlider(parent, opts)
     s.track.bg = s.track:CreateTexture(nil, "BACKGROUND")
     s.track.bg:SetAllPoints()
     s.track.bg:SetColorTexture(1, 1, 1, 1)
-    Paint(s.track.bg, "hover", 0.9)
+    Paint(s.track.bg, "field")
     Widgets.CreateBorder(s.track, 1)
     s.fill = s.track:CreateTexture(nil, "ARTWORK")
-    s.fill:SetPoint("LEFT", s.track, "LEFT", 0, 0)
-    s.fill:SetHeight(trackHeight)
-    Widgets.ApplyTextureColor(s.fill, "accentGold", 0.7)
-    Widgets.RegisterAccentTexture(s.fill, 0.7)
+    s.fill:SetPoint("LEFT", s.track, "LEFT", 1, 0)
+    s.fill:SetHeight(trackHeight - 2)
+    Widgets.ApplyTextureColor(s.fill, "accentGold", 1)
     s.thumb = CreateFrame("Frame", nil, s.track)
-    s.thumb:SetSize(12, 12)
+    s.thumb:SetSize(5, trackHeight + 6)
     s.thumb:SetFrameLevel(s.track:GetFrameLevel() + 1)
     s.thumb.bg = s.thumb:CreateTexture(nil, "ARTWORK")
     s.thumb.bg:SetAllPoints()
-    Widgets.ApplyTextureColor(s.thumb.bg, "accentGold", 0.95)
-    Widgets.RegisterAccentTexture(s.thumb.bg, 0.95)
-    s.thumb.mask = s.thumb:CreateMaskTexture()
-    s.thumb.mask:SetAllPoints(s.thumb.bg)
-    s.thumb.mask:SetTexture("Interface\\Masks\\CircleMaskScalable", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
-    s.thumb.bg:AddMaskTexture(s.thumb.mask)
+    Widgets.ApplyTextureColor(s.thumb.bg, "textPrimary", 1)
     s.hit = CreateFrame("Button", nil, s.track)
-    s.hit:SetPoint("TOPLEFT", s.track, "TOPLEFT", -4, 6)
-    s.hit:SetPoint("BOTTOMRIGHT", s.track, "BOTTOMRIGHT", 4, -6)
+    s.hit:SetPoint("TOPLEFT", s.track, "TOPLEFT", 0, 5)
+    s.hit:SetPoint("BOTTOMRIGHT", s.track, "BOTTOMRIGHT", 0, -5)
     s.hit:EnableMouse(true)
     s.hit:RegisterForClicks("LeftButtonDown", "LeftButtonUp")
     local function UpdateVisuals()
@@ -276,7 +289,7 @@ function Widgets.CreateSlider(parent, opts)
         local range = s.max - s.min
         local t = (range > 0) and ((s.value - s.min) / range) or 0
         t = math.max(0, math.min(1, t))
-        s.fill:SetWidth(math.max(w * t, 1))
+        s.fill:SetWidth(math.max((w - 2) * t, 1))
         s.thumb:ClearAllPoints()
         s.thumb:SetPoint("CENTER", s.track, "LEFT", w * t, 0)
         if opts.formatValue then
@@ -353,11 +366,13 @@ function Widgets.CreateDropdown(parent, labelText, width, opts)
     dropdown.text:SetPoint("LEFT", dropdown, "LEFT", 8, 0)
     dropdown.text:SetPoint("RIGHT", dropdown, "RIGHT", -20, 0)
     dropdown.text:SetJustifyH("LEFT")
-    Widgets.ApplyFontColor(dropdown.text, "textMuted")
-    dropdown.arrow = dropdown:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    dropdown.arrow:SetPoint("RIGHT", dropdown, "RIGHT", -6, 0)
-    dropdown.arrow:SetText("v")
-    Widgets.ApplyFontColor(dropdown.arrow, "textMuted")
+    dropdown.text:SetWordWrap(false)
+    Widgets.ApplyFontColor(dropdown.text, "textPrimary")
+    dropdown.arrow = dropdown:CreateTexture(nil, "OVERLAY")
+    dropdown.arrow:SetPoint("RIGHT", dropdown, "RIGHT", -7, 0)
+    dropdown.arrow:SetSize(10, 10)
+    dropdown.arrow:SetTexture(CS.Theme.ART .. "icon_chevron_down")
+    Paint(dropdown.arrow, "textMuted")
     dropdown._items = {}
     dropdown._value = nil
     dropdown._open = false
@@ -427,7 +442,8 @@ function Widgets.CreateDropdown(parent, labelText, width, opts)
         local needsScroll = totalHeight > maxHeight
         if not dropdown.overlay then
             dropdown.overlay = CreateFrame("Button", nil, UIParent)
-            dropdown.overlay:SetFrameStrata("DIALOG")
+            dropdown.overlay:SetFrameStrata("FULLSCREEN_DIALOG")
+            dropdown.overlay:SetFrameLevel(500)
             dropdown.overlay:SetAllPoints(UIParent)
             dropdown.overlay:SetScript("OnClick", CloseMenu)
         end
@@ -515,12 +531,19 @@ function Widgets.CreateDropdown(parent, labelText, width, opts)
             local row = dropdown.menu.rows[i]
             if not row then
                 row = Widgets.CreateFlatButton(parent, rowWidth, itemHeight, "")
+                row.edge:Hide()
+                row.text:ClearAllPoints()
+                row.text:SetPoint("LEFT", row, "LEFT", 7, 0)
+                row.text:SetPoint("RIGHT", row, "RIGHT", -7, 0)
+                row.text:SetJustifyH("LEFT")
+                row.text:SetWordWrap(false)
+                Paint(row.bg, "window")
                 dropdown.menu.rows[i] = row
             end
             row:SetParent(parent)
             row:SetText(item.text or item.value or "")
             row:ClearAllPoints()
-            row:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, -(i-1) * (itemHeight + 2))
+            row:SetPoint("TOPLEFT", parent, "TOPLEFT", needsScroll and 0 or 1, -(i-1) * (itemHeight + 2) - (needsScroll and 0 or 1))
             row:SetWidth(rowWidth)
             row:Show()
             row._isSelected = (item.value == dropdown._value)
@@ -533,7 +556,6 @@ function Widgets.CreateDropdown(parent, labelText, width, opts)
                 if self.bg then
                     Paint(self.bg, "buttonHover")
                 end
-                Widgets.SetBorderColor(self, "accentGold", 0.95)
                 if self._isSelected then
                     Widgets.ApplyFontColor(self.text, "accentGold")
                 else
@@ -542,9 +564,8 @@ function Widgets.CreateDropdown(parent, labelText, width, opts)
             end)
             row:SetScript("OnLeave", function(self)
                 if self.bg then
-                    Paint(self.bg, "button")
+                    Paint(self.bg, "window")
                 end
-                Widgets.SetBorderColor(self, "border")
                 if self._isSelected then
                     Widgets.ApplyFontColor(self.text, "accentGold")
                 else
@@ -588,14 +609,14 @@ function Widgets.CreateDropdown(parent, labelText, width, opts)
         self:EnableMouse(false)
         Paint(self.bg, "field", 0.5)
         Widgets.ApplyFontColor(self.text, "disabled")
-        Widgets.ApplyFontColor(self.arrow, "disabled")
+        Paint(self.arrow, "disabled")
     end
     function dropdown:Enable()
         self._disabled = false
         self:EnableMouse(true)
         Paint(self.bg, "field")
-        Widgets.ApplyFontColor(self.text, "textMuted")
-        Widgets.ApplyFontColor(self.arrow, "textMuted")
+        Widgets.ApplyFontColor(self.text, "textPrimary")
+        Paint(self.arrow, "textMuted")
     end
     return label, dropdown
 end
@@ -616,10 +637,11 @@ function Widgets.CreateStatRow(parent, index, height)
     row.hover:SetColorTexture(1, 1, 1, 1)
     Paint(row.hover, "hover", 0.8)
     row.hover:Hide()
-    row.grip = row:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
-    row.grip:SetPoint("LEFT", row, "LEFT", 8, 0)
-    row.grip:SetText(":::")
-    Widgets.ApplyFontColor(row.grip, "textMuted", 0.5)
+    row.grip = row:CreateTexture(nil, "ARTWORK")
+    row.grip:SetPoint("LEFT", row, "LEFT", 6, 0)
+    row.grip:SetSize(14, 14)
+    row.grip:SetTexture(CS.Theme.ART .. "icon_grip")
+    Paint(row.grip, "textMuted", 0.5)
     row.toggle = Widgets.CreateToggle(row, "")
     row.toggle:SetPoint("LEFT", row.grip, "RIGHT", 6, 0)
     row.swatch = CreateFrame("Button", nil, row)
@@ -633,13 +655,13 @@ function Widgets.CreateStatRow(parent, index, height)
     row.swatch.tex:SetColorTexture(1, 0.82, 0, 1)
     row:SetScript("OnEnter", function(self)
         self.hover:Show()
-        Widgets.ApplyFontColor(self.grip, "textMuted", 0.8)
+        Paint(self.grip, "textMuted", 1)
     end)
     row:SetScript("OnLeave", function(self)
         if not self._dragging then
             self.hover:Hide()
         end
-        Widgets.ApplyFontColor(self.grip, "textMuted", 0.5)
+        Paint(self.grip, "textMuted", 0.5)
     end)
     row:SetScript("OnDragStart", function(self)
         self._dragging = true
@@ -687,6 +709,171 @@ function Widgets.CreateScrollFrame(parent)
     end)
     scroll.SyncWidth = SyncWidth
     return scroll
+end
+function Widgets.AttachScrollBar(scroll, parent)
+    local bar = CreateFrame("Button", nil, parent)
+    bar:SetPoint("TOPLEFT", scroll, "TOPRIGHT", 4, 0)
+    bar:SetPoint("BOTTOMLEFT", scroll, "BOTTOMRIGHT", 4, 0)
+    bar:SetWidth(6)
+    bar:RegisterForClicks("LeftButtonUp")
+    bar:SetHitRectInsets(-3, -3, 0, 0)
+    local track = bar:CreateTexture(nil, "BACKGROUND")
+    track:SetAllPoints()
+    Widgets.ApplyTextureColor(track, "field", 1)
+    local thumb = CreateFrame("Button", nil, bar)
+    thumb:SetWidth(6)
+    thumb:SetHitRectInsets(-3, -3, 0, 0)
+    local thumbTex = thumb:CreateTexture(nil, "ARTWORK")
+    thumbTex:SetAllPoints()
+    Widgets.ApplyTextureColor(thumbTex, "disabled", 1)
+    local grabOffset
+    local function MaxScroll()
+        return math.max(0, (scroll.content:GetHeight() or 0) - (scroll:GetHeight() or 0))
+    end
+    local function Update()
+        local maxScroll = MaxScroll()
+        if scroll:GetVerticalScroll() > maxScroll then
+            scroll:SetVerticalScroll(maxScroll)
+        end
+        local height = bar:GetHeight() or 0
+        if maxScroll < 1 or height < 30 then
+            bar:Hide()
+            return
+        end
+        local thumbHeight = math.max(24, height * scroll:GetHeight() / scroll.content:GetHeight())
+        thumb:SetHeight(thumbHeight)
+        thumb:ClearAllPoints()
+        thumb:SetPoint("TOPLEFT", bar, "TOPLEFT", 0, -(height - thumbHeight) * scroll:GetVerticalScroll() / maxScroll)
+        bar:Show()
+    end
+    local function CursorFromTop()
+        local _, y = GetCursorPosition()
+        return (bar:GetTop() or 0) - y / bar:GetEffectiveScale()
+    end
+    local function ScrollTo(thumbTop)
+        local range = bar:GetHeight() - thumb:GetHeight()
+        if range <= 0 then return end
+        scroll:SetVerticalScroll(math.max(0, math.min(1, thumbTop / range)) * MaxScroll())
+    end
+    local function StopDrag(self)
+        grabOffset = nil
+        self:SetScript("OnUpdate", nil)
+        Widgets.ApplyTextureColor(thumbTex, self:IsMouseOver() and "muted" or "disabled", 1)
+    end
+    thumb:SetScript("OnMouseDown", function(self)
+        grabOffset = CursorFromTop() - ((bar:GetTop() or 0) - (self:GetTop() or 0))
+        self:SetScript("OnUpdate", function()
+            ScrollTo(CursorFromTop() - grabOffset)
+        end)
+    end)
+    thumb:SetScript("OnMouseUp", StopDrag)
+    thumb:SetScript("OnHide", StopDrag)
+    thumb:SetScript("OnEnter", function()
+        Widgets.ApplyTextureColor(thumbTex, "muted", 1)
+    end)
+    thumb:SetScript("OnLeave", function()
+        if not grabOffset then
+            Widgets.ApplyTextureColor(thumbTex, "disabled", 1)
+        end
+    end)
+    bar:SetScript("OnClick", function()
+        ScrollTo(CursorFromTop() - thumb:GetHeight() / 2)
+    end)
+    scroll:HookScript("OnVerticalScroll", Update)
+    scroll:HookScript("OnSizeChanged", Update)
+    scroll.content:HookScript("OnSizeChanged", Update)
+    bar:Hide()
+    scroll.bar = bar
+    scroll.UpdateBar = Update
+    return bar
+end
+local ANCHORS = { "TOPLEFT", "TOP", "TOPRIGHT", "LEFT", "CENTER", "RIGHT", "BOTTOMLEFT", "BOTTOM", "BOTTOMRIGHT" }
+function Widgets.CreateAnchorPicker(parent, onSelect)
+    local CELL_WIDTH, CELL_HEIGHT, GAP = 30, 18, 3
+    local picker = CreateFrame("Frame", nil, parent)
+    picker:SetSize(CELL_WIDTH * 3 + GAP * 2, CELL_HEIGHT * 3 + GAP * 2)
+    picker.cells = {}
+    for index, anchor in ipairs(ANCHORS) do
+        local cell = CreateFrame("Button", nil, picker)
+        cell:SetSize(CELL_WIDTH, CELL_HEIGHT)
+        cell:SetPoint("TOPLEFT", ((index - 1) % 3) * (CELL_WIDTH + GAP), -math.floor((index - 1) / 3) * (CELL_HEIGHT + GAP))
+        cell.bg = CS.Theme.Box(cell, "field", "border", 0)
+        cell:SetScript("OnEnter", function(self)
+            Widgets.SetBorderColor(self, "accentGold", 1)
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:SetText(CS.L["POS_" .. anchor], 1, 1, 1)
+            GameTooltip:Show()
+        end)
+        cell:SetScript("OnLeave", function(self)
+            Widgets.SetBorderColor(self, picker.value == anchor and "accentGold" or "border", 1)
+            GameTooltip:Hide()
+        end)
+        cell:SetScript("OnClick", function()
+            picker:SetValue(anchor)
+            onSelect(anchor)
+        end)
+        picker.cells[anchor] = cell
+    end
+    function picker:SetValue(value)
+        self.value = value
+        for anchor, cell in pairs(self.cells) do
+            local active = anchor == value
+            Paint(cell.bg, active and "accent" or "field")
+            Widgets.SetBorderColor(cell, active and "accentGold" or "border", 1)
+        end
+    end
+    return picker
+end
+function Widgets.CreateTabBar(parent, tabs, onSelect)
+    local bar = CreateFrame("Frame", nil, parent)
+    bar:SetHeight(28)
+    local line = bar:CreateTexture(nil, "ARTWORK")
+    line:SetPoint("BOTTOMLEFT")
+    line:SetPoint("BOTTOMRIGHT")
+    line:SetHeight(1)
+    Widgets.ApplyTextureColor(line, "border", 1)
+    bar.buttons = {}
+    for _, tab in ipairs(tabs) do
+        local btn = CreateFrame("Button", nil, bar)
+        btn:SetHeight(28)
+        btn.text = btn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        btn.text.themeRole = "strong"
+        btn.text:SetPoint("CENTER", 0, 1)
+        btn.text:SetText(tab.label)
+        btn.line = btn:CreateTexture(nil, "OVERLAY")
+        btn.line:SetPoint("BOTTOMLEFT")
+        btn.line:SetPoint("BOTTOMRIGHT")
+        btn.line:SetHeight(2)
+        Widgets.ApplyTextureColor(btn.line, "accentGold", 1)
+        btn:SetScript("OnEnter", function(self)
+            Widgets.ApplyFontColor(self.text, "textPrimary")
+        end)
+        btn:SetScript("OnLeave", function(self)
+            Widgets.ApplyFontColor(self.text, bar.active == tab.key and "textPrimary" or "textMuted")
+        end)
+        btn:SetScript("OnClick", function()
+            onSelect(tab.key)
+        end)
+        bar.buttons[#bar.buttons + 1] = btn
+        btn.key = tab.key
+    end
+    function bar:Layout()
+        local x = 0
+        for _, btn in ipairs(self.buttons) do
+            btn:SetWidth((btn.text:GetStringWidth() or 0) + 2)
+            btn:ClearAllPoints()
+            btn:SetPoint("BOTTOMLEFT", self, "BOTTOMLEFT", x, 0)
+            x = x + btn:GetWidth() + 20
+        end
+    end
+    function bar:SetActive(key)
+        self.active = key
+        for _, btn in ipairs(self.buttons) do
+            btn.line:SetShown(btn.key == key)
+            Widgets.ApplyFontColor(btn.text, btn.key == key and "textPrimary" or "textMuted")
+        end
+    end
+    return bar
 end
 function Widgets.OpenColorPicker(r, g, b, onChange, onCancel)
     if not ColorPickerFrame then return end
@@ -748,14 +935,14 @@ function Widgets.CreateNavButton(parent, text)
     btn.bar = btn:CreateTexture(nil, "ARTWORK")
     btn.bar:SetPoint("TOPLEFT", btn, "TOPLEFT", 0, 0)
     btn.bar:SetPoint("BOTTOMLEFT", btn, "BOTTOMLEFT", 0, 0)
-    btn.bar:SetWidth(2)
+    btn.bar:SetWidth(3)
     btn.bar:Hide()
     btn.text = btn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    btn.text:SetPoint("LEFT", btn, "LEFT", 12, 0)
+    btn.text:SetPoint("LEFT", btn, "LEFT", 26, 0)
     btn.text:SetPoint("RIGHT", btn, "RIGHT", -6, 0)
     btn.text:SetJustifyH("LEFT")
     btn.text:SetText(text or "")
-    Widgets.ApplyFontColor(btn.text, "textMuted")
+    Widgets.ApplyFontColor(btn.text, "textPrimary")
     btn._active = false
     function btn:SetActive(active)
         self._active = active == true
@@ -764,50 +951,36 @@ function Widgets.CreateNavButton(parent, text)
             Paint(self.bg, "hover")
             Widgets.ApplyTextureColor(self.bar, "accentGold", 1)
             self.bar:Show()
-            Widgets.ApplyFontColor(self.text, "textPrimary")
         else
             self.bg:SetColorTexture(0, 0, 0, 0)
             self.bar:Hide()
-            Widgets.ApplyFontColor(self.text, "textMuted")
         end
-    end
-    function btn:RefreshTheme()
-        self:SetActive(self._active)
     end
     btn:SetScript("OnEnter", function(self)
         if not self._active then
             self.bg:SetColorTexture(1, 1, 1, 1)
             Paint(self.bg, "surface")
-            Widgets.ApplyFontColor(self.text, "textPrimary", 0.85)
         end
     end)
     btn:SetScript("OnLeave", function(self)
         if not self._active then
             self.bg:SetColorTexture(0, 0, 0, 0)
-            Widgets.ApplyFontColor(self.text, "textMuted")
         end
     end)
     return btn
 end
-function Widgets.CreateSectionHeader(parent, text, unthemed)
+function Widgets.CreateSectionHeader(parent, text)
     local header = CreateFrame("Frame", nil, parent)
     header:SetHeight(18)
     header.text = header:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    header.text.themeRole = "heading"
+    header.text.themeSkip = true
     header.text:SetPoint("LEFT", header, "LEFT", 0, 0)
     header.text:SetText(text or "")
     header.line = header:CreateTexture(nil, "ARTWORK")
     header.line:SetPoint("LEFT", header.text, "RIGHT", 8, 0)
     header.line:SetPoint("RIGHT", header, "RIGHT", 0, 0)
     header.line:SetHeight(1)
-    if unthemed then
-        header.text.themeSkip = true
-        header.line:SetColorTexture(0.22, 0.22, 0.22, 1)
-        return header
-    end
-    Widgets.ApplyFontColor(header.text, "accentGold")
-    Widgets.RegisterAccentFontString(header.text, 1)
-    Widgets.ApplyTextureColor(header.line, "border", 1)
+    header.line:SetColorTexture(0.22, 0.22, 0.22, 1)
     return header
 end
 local activePopup = nil
@@ -826,7 +999,7 @@ function Widgets.CreatePopup(title, body, onAccept, okText, cancelText)
     popup:SetPoint("CENTER")
     popup:SetClampedToScreen(true)
     popup:EnableMouse(true)
-    CS.Theme.Box(popup, "window", "border", (CS.Theme.Get()).windowRadius)
+    CS.Theme.Box(popup, "window", "border", Radius())
     local titleFs = popup:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     titleFs.themeRole = "heading"
     titleFs:SetPoint("TOPLEFT", 12, -12)
@@ -862,7 +1035,7 @@ function Widgets.CreateInputPopup(title, body, defaultText, onAccept, okText, ca
     popup:SetPoint("CENTER")
     popup:SetClampedToScreen(true)
     popup:EnableMouse(true)
-    CS.Theme.Box(popup, "window", "border", (CS.Theme.Get()).windowRadius)
+    CS.Theme.Box(popup, "window", "border", Radius())
     local titleFs = popup:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     titleFs.themeRole = "heading"
     titleFs:SetPoint("TOPLEFT", 12, -12)
@@ -920,7 +1093,7 @@ function Widgets.CreateSelectPopup(title, body, items, defaultValue, onAccept, o
     popup:SetPoint("CENTER")
     popup:SetClampedToScreen(true)
     popup:EnableMouse(true)
-    CS.Theme.Box(popup, "window", "border", (CS.Theme.Get()).windowRadius)
+    CS.Theme.Box(popup, "window", "border", Radius())
     local titleFs = popup:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     titleFs.themeRole = "heading"
     titleFs:SetPoint("TOPLEFT", 12, -12)

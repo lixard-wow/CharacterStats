@@ -29,18 +29,24 @@ local ENCHANT_SLOTS_MOP = {
     [17] = true,
 }
 local ENCHANT_SLOTS_FOREVER = {
+    [1] = "maxlevel",
     [2] = true,
+    [3] = "maxlevel",
     [5] = true,
+    [7] = true,
     [8] = true,
     [9] = true,
     [10] = true,
     [15] = true,
     [16] = "weapon",
     [17] = true,
+    [18] = "scope",
 }
+local FOREVER_MAX_LEVEL = 60
+local SCOPE_WEAPONS = { [2] = true, [3] = true, [18] = true }
 local function GetEnchantSlots()
     if ns.IS_RETAIL then return ENCHANT_SLOTS_RETAIL end
-    if ns.BlizzardStats and ns.BlizzardStats.IsAvailable() then return ENCHANT_SLOTS_FOREVER end
+    if ns.IS_FOREVER then return ENCHANT_SLOTS_FOREVER end
     return ENCHANT_SLOTS_MOP
 end
 local ITEM_CLASS_WEAPON = (Enum and Enum.ItemClass and Enum.ItemClass.Weapon) or 2
@@ -217,10 +223,14 @@ end
 local function NeedsEnchant(slot, link)
     local rule = GetEnchantSlots()[slot]
     if not rule then return false end
-    if rule == "weapon" then
+    if rule == "maxlevel" then
+        return UnitLevel("player") >= FOREVER_MAX_LEVEL
+    end
+    if rule == "weapon" or rule == "scope" then
         local getInstant = C_Item.GetItemInfoInstant
-        local ok, _, _, _, _, _, classId = pcall(getInstant, link)
-        return ok and classId == ITEM_CLASS_WEAPON
+        local ok, _, _, _, _, _, classId, subclassId = pcall(getInstant, link)
+        if not ok or classId ~= ITEM_CLASS_WEAPON then return false end
+        return rule == "weapon" or SCOPE_WEAPONS[subclassId] == true
     end
     return true
 end
@@ -238,6 +248,7 @@ function Gear.Scan()
         local link = GetInventoryItemLink("player", slot)
         entry.link = link
         entry.itemLevel = nil
+        entry.quality = nil
         entry.missingEnchant = false
         entry.emptySockets = 0
         entry.track = nil
@@ -248,6 +259,7 @@ function Gear.Scan()
         entry.gems = entry.gems or {}
         wipe(entry.gems)
         if link then
+            entry.quality = GetInventoryItemQuality("player", slot) or C_Item.GetItemQualityByID(link)
             local crafted = IsCrafted(link)
             if crafted then
                 entry.track = "crafted"

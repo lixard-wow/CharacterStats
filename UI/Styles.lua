@@ -24,9 +24,23 @@ function Styles.GetActive()
     local db = ns.db or ns.DEFAULTS
     return registry[db.style] or registry[Styles.DEFAULT]
 end
+function Styles.Select(id)
+    local db = ns.db
+    local style = registry[id]
+    local current = Styles.GetActive()
+    if not db or not style or style == current then return end
+    if style.startsHorizontal then
+        db.stripPreviousOrientation = db.orientation
+        db.orientation = "horizontal"
+    elseif current.startsHorizontal and db.stripPreviousOrientation then
+        db.orientation = db.stripPreviousOrientation
+        db.stripPreviousOrientation = false
+    end
+    db.style = id
+end
 function Styles.SafeStringWidth(fontString, fallback)
     local ok, w = pcall(fontString.GetStringWidth, fontString)
-    if not ok or not w then return fallback or 0 end
+    if not ok or ns.IsSecretValue(w) or not w then return fallback or 0 end
     local ok2, n = pcall(function() return tonumber(string_format("%.4f", w)) end)
     return (ok2 and n) or fallback or 0
 end

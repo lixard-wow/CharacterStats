@@ -1,233 +1,180 @@
 local addonName, CS = ...
 local ConfigPanel = {}
 CS.ConfigPanel = ConfigPanel
-local MIN_WIDTH = 560
-local MIN_HEIGHT = 420
-local DEFAULT_WIDTH = 640
-local DEFAULT_HEIGHT = 520
-local NAV_WIDTH = 140
-local TITLE_HEIGHT = 32
-local CONTENT_PAD = 14
-local WINDOW_PAGE = "window"
+local MIN_WIDTH = 680
+local MIN_HEIGHT = 440
+local DEFAULT_WIDTH = 760
+local DEFAULT_HEIGHT = 540
+local NAV_WIDTH = 168
+local TITLE_HEIGHT = 40
+local CONTENT_PAD = 16
+local SCROLL_BAR_SPACE = 12
+local NAV_GROUPS = {
+    { labelKey = "NAV_GROUP_FRAME", pages = { "stats", "look", "layout" } },
+    { labelKey = "NAV_GROUP_CHARACTER", pages = { "pane", "gear" } },
+    { labelKey = "NAV_GROUP_ADDON", pages = { "profiles", "general" } },
+}
+local FIRST_PAGE = "stats"
 local frame
 local pages = {}
-local pageOrder = {}
 function ConfigPanel.RegisterPage(key, def)
-    def.key = key
     pages[key] = def
-    pageOrder[#pageOrder + 1] = def
-    table.sort(pageOrder, function(a, b)
-        return (a.order or 99) < (b.order or 99)
-    end)
 end
 function ConfigPanel.RefreshStatsFrame()
-    if CS.Stats and CS.Stats.Invalidate then
-        CS.Stats:Invalidate()
-    end
-    if CS.StatsFrame then
-        if CS.StatsFrame.ApplyStyle then
-            CS.StatsFrame:ApplyStyle()
-        elseif CS.StatsFrame.Refresh then
-            CS.StatsFrame:Refresh()
-        end
-    end
-    if CS.PaperdollPanel and CS.PaperdollPanel.IsAttached and CS.PaperdollPanel:IsAttached() then
+    CS.Stats:Invalidate()
+    CS.StatsFrame:ApplyStyle()
+    if CS.PaperdollPanel:IsAttached() then
         CS.PaperdollPanel:Refresh()
     end
-    if CS.MarkProfileDirty then
-        CS.MarkProfileDirty()
-    end
+    CS.MarkProfileDirty()
 end
 function ConfigPanel.ApplyStyleChange()
-    if CS.StatsFrame then
-        CS.StatsFrame:ApplyStyle()
-    end
-    if CS.PaperdollPanel then
-        CS.PaperdollPanel:ApplyStyle()
-    end
-    if CS.MarkProfileDirty then
-        CS.MarkProfileDirty()
-    end
+    CS.StatsFrame:ApplyStyle()
+    CS.PaperdollPanel:ApplyStyle()
+    CS.MarkProfileDirty()
 end
 function ConfigPanel.RefreshAfterProfileChange()
-    if CS.Stats and CS.Stats.Invalidate then
-        CS.Stats:Invalidate()
-    end
-    if CS.StatsFrame then
-        CS.StatsFrame:RestorePosition()
-        CS.StatsFrame:ApplyStyle()
-    end
-    if CS.PaperdollPanel and CS.PaperdollPanel.IsAttached and CS.PaperdollPanel:IsAttached() then
-        CS.PaperdollPanel:Refresh()
-    end
+    CS.ApplyProfile()
     if frame then
         frame:SetScale((CS.db and CS.db.uiScale) or 1.0)
-    end
-end
-function ConfigPanel.ResolveCurrentClassColor()
-    local _, classFile = UnitClass("player")
-    if not classFile then return nil end
-    if C_ClassColor and C_ClassColor.GetClassColor then
-        local c = C_ClassColor.GetClassColor(classFile)
-        if c and c.r and c.g and c.b then
-            return c.r, c.g, c.b
-        end
-    end
-    local customColors = rawget(_G, "CUSTOM_CLASS_COLORS")
-    local custom = customColors and customColors[classFile]
-    if custom and custom.r then
-        return custom.r, custom.g, custom.b
-    end
-    local fallback = RAID_CLASS_COLORS and RAID_CLASS_COLORS[classFile]
-    if fallback and fallback.r then
-        return fallback.r, fallback.g, fallback.b
-    end
-    return nil
-end
-function ConfigPanel.RefreshTheme()
-    local Widgets = CS.ConfigWidgets
-    Widgets.RefreshThemeColors()
-    if frame and frame.navButtons then
-        for _, btn in pairs(frame.navButtons) do
-            btn:RefreshTheme()
-        end
     end
 end
 function ConfigPanel.CreateScrollPage(container)
     local scroll = CS.ConfigWidgets.CreateScrollFrame(container)
     scroll:SetPoint("TOPLEFT", container, "TOPLEFT", 0, 0)
-    scroll:SetPoint("BOTTOMRIGHT", container, "BOTTOMRIGHT", 0, 0)
+    scroll:SetPoint("BOTTOMRIGHT", container, "BOTTOMRIGHT", -SCROLL_BAR_SPACE, 0)
+    CS.ConfigWidgets.AttachScrollBar(scroll, container)
     local width = frame and frame.content and frame.content:GetWidth()
-    if width and width > 1 then
-        scroll.content:SetWidth(width)
+    if width and width > SCROLL_BAR_SPACE + 1 then
+        scroll.content:SetWidth(width - SCROLL_BAR_SPACE)
     end
     return scroll, scroll.content
 end
-local function SaveFrameSize()
-    local db = CS.db
-    if not db then return end
-    db.ui = db.ui or {}
-    db.ui.configWidth = frame:GetWidth()
-    db.ui.configHeight = frame:GetHeight()
+function ConfigPanel.CreateEntryPage(container, entries, onChange)
+    local _, content = ConfigPanel.CreateScrollPage(container)
+    return CS.ConfigBuilder.Build(content, entries, {
+        onChange = onChange or ConfigPanel.RefreshStatsFrame,
+    })
 end
-local function BuildWindowEntries(L)
-    local function ApplyAccent()
-        ConfigPanel.RefreshTheme()
-        ConfigPanel.RefreshStatsFrame()
+local function CreateTabbedPage(container, tabs)
+    local page = { frames = {} }
+    local defs, byKey = {}, {}
+    for _, tab in ipairs(tabs) do
+        defs[#defs + 1] = { key = tab.key, label = CS.L[tab.labelKey] }
+        byKey[tab.key] = tab
     end
-    return {
-        { kind = "header", label = L.SECTION_UI_THEME or "Window Theme" },
-        {
-            kind = "dropdown", key = "uiTheme", label = L.LABEL_UI_THEME or "Theme",
-            items = function()
-                local items = {}
-                for _, key in ipairs(CS.Theme.ORDER) do
-                    items[#items + 1] = { value = key, text = CS.Theme.GetName(key) }
-                end
-                return items
-            end,
-            get = function() return CS.Theme.Get() and CS.Theme.key end,
-            set = function() end,
-            onChange = function(value)
-                CS.Theme.Set(value)
-            end,
-        },
-        { kind = "header", label = L.SECTION_THEME or "Accent Color" },
-        {
-            kind = "dropdown", key = "theme", label = L.LABEL_THEME or "Theme",
-            items = function()
-                local items = {}
-                for _, theme in ipairs(CS.THEMES) do
-                    items[#items + 1] = { value = theme.id, text = CS.GetThemeName(theme.id) }
-                end
-                return items
-            end,
-            disabled = function(db) return db.themeUseClassColor == true or CS.Theme.key ~= "classic" end,
-            onChange = ApplyAccent,
-        },
-        {
-            kind = "toggle", key = "themeUseClassColor", label = L.LABEL_THEME_USE_CLASS or "Use my class color", fullRow = true, onChange = ApplyAccent,
-            disabled = function() return CS.Theme.key ~= "classic" end,
-        },
-        { kind = "header", label = L.SECTION_WINDOW or "Options Window" },
-        {
-            kind = "slider", key = "uiScale", label = L.LABEL_OPTIONS_SCALE or "Options Window Scale",
-            min = 0.5, max = 1.5, step = 0.05, format = "%.2f",
-            commitOnRelease = true,
-            onChange = function(value)
-                ConfigPanel.SetWindowScale(value)
-                if CS.MarkProfileDirty then CS.MarkProfileDirty() end
-            end,
-        },
-    }
-end
-pages[WINDOW_PAGE] = {
-    key = WINDOW_PAGE,
-    create = function(container)
-        local _, content = ConfigPanel.CreateScrollPage(container)
-        local page = CS.ConfigBuilder.Build(content, BuildWindowEntries(CS.L), {
-            onChange = ConfigPanel.RefreshStatsFrame,
-        })
-        content:SetHeight(page.height)
-        return page
-    end,
-}
-function ConfigPanel.ToggleWindowSettings()
-    if not frame then return end
-    if frame._minimized then
-        ConfigPanel.SetMinimized(false)
-    end
-    if frame._activePage == WINDOW_PAGE then
-        ConfigPanel.ShowPage(frame._lastAddonPage or (pageOrder[1] and pageOrder[1].key))
-    else
-        ConfigPanel.ShowPage(WINDOW_PAGE)
-    end
-end
-local function CreateCircleButton(parent, iconName, isClose)
-    local btn = CreateFrame("Button", nil, parent)
-    btn:SetSize(20, 20)
-    btn.bg = btn:CreateTexture(nil, "BACKGROUND")
-    btn.bg:SetAllPoints()
-    btn.bg:SetColorTexture(0.15, 0.15, 0.15, 1)
-    btn.mask = btn:CreateMaskTexture()
-    btn.mask:SetAllPoints(btn.bg)
-    btn.mask:SetTexture("Interface\\Masks\\CircleMaskScalable", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
-    btn.bg:AddMaskTexture(btn.mask)
-    btn.icon = btn:CreateTexture(nil, "ARTWORK")
-    btn.icon:SetTexture(CS.Theme.ART .. iconName)
-    btn.icon:SetSize(10, 10)
-    btn.icon:SetPoint("CENTER")
-    btn.icon:SetVertexColor(0.8, 0.8, 0.8)
-    btn:SetScript("OnEnter", function(self)
-        if isClose then
-            self.bg:SetColorTexture(0.5, 0.1, 0.1, 1)
-        else
-            self.bg:SetColorTexture(0.3, 0.3, 0.3, 1)
+    local bar = CS.ConfigWidgets.CreateTabBar(container, defs, function(key)
+        page:SelectTab(key)
+    end)
+    bar:SetPoint("TOPLEFT", container, "TOPLEFT", 0, 6)
+    bar:SetPoint("TOPRIGHT", container, "TOPRIGHT", 0, 6)
+    function page:SelectTab(key)
+        for tabKey, tabFrame in pairs(self.frames) do
+            tabFrame:SetShown(tabKey == key)
         end
-        self.icon:SetVertexColor(1, 1, 1)
-    end)
-    btn:SetScript("OnLeave", function(self)
-        self.bg:SetColorTexture(0.15, 0.15, 0.15, 1)
-        self.icon:SetVertexColor(0.8, 0.8, 0.8)
-    end)
-    return btn
+        local tabFrame = self.frames[key]
+        if not tabFrame then
+            tabFrame = CreateFrame("Frame", nil, container)
+            tabFrame:SetPoint("TOPLEFT", bar, "BOTTOMLEFT", 0, -12)
+            tabFrame:SetPoint("BOTTOMRIGHT", container, "BOTTOMRIGHT", 0, 0)
+            tabFrame.page = ConfigPanel.CreateEntryPage(tabFrame, byKey[key].entries(CS.L))
+            CS.Theme.ApplyFonts(tabFrame)
+            self.frames[key] = tabFrame
+        end
+        self.activeTab = key
+        bar:SetActive(key)
+        tabFrame.page:Refresh()
+    end
+    function page:Refresh()
+        bar:Layout()
+        self:SelectTab(self.activeTab or tabs[1].key)
+    end
+    return page
+end
+local function SaveGeometry()
+    local db = CS.db
+    if not db or not frame then return end
+    db.ui = db.ui or {}
+    if not frame._minimized then
+        db.ui.configWidth = frame:GetWidth()
+        db.ui.configHeight = frame:GetHeight()
+    end
+    local left, top = frame:GetLeft(), frame:GetTop()
+    if left and top then
+        local scale = frame:GetScale()
+        db.ui.configLeft = left * scale
+        db.ui.configTop = top * scale
+    end
+end
+local function RestorePosition()
+    local ui = CS.db and CS.db.ui
+    frame:ClearAllPoints()
+    if ui and ui.configLeft and ui.configTop then
+        local scale = frame:GetScale()
+        frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", ui.configLeft / scale, ui.configTop / scale)
+    else
+        frame:SetPoint("CENTER")
+    end
+end
+local function GetSavedSize()
+    local ui = CS.db and CS.db.ui
+    local width = ui and tonumber(ui.configWidth) or DEFAULT_WIDTH
+    local height = ui and tonumber(ui.configHeight) or DEFAULT_HEIGHT
+    if not ui or not ui.configLeft then
+        width = math.max(width, DEFAULT_WIDTH)
+        height = math.max(height, DEFAULT_HEIGHT)
+    end
+    return math.max(width, MIN_WIDTH), math.max(height, MIN_HEIGHT)
+end
+local function CreateNav()
+    local Widgets = CS.ConfigWidgets
+    local nav = CreateFrame("Frame", nil, frame)
+    nav:SetPoint("TOPLEFT", frame.titleBar, "BOTTOMLEFT", 0, -1)
+    nav:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 1, 1)
+    nav:SetWidth(NAV_WIDTH)
+    CS.Theme.CornerFill(nav, "nav", CS.Theme.T.radius)
+    local divider = nav:CreateTexture(nil, "ARTWORK")
+    divider:SetPoint("TOPRIGHT")
+    divider:SetPoint("BOTTOMRIGHT")
+    divider:SetWidth(1)
+    Widgets.ApplyTextureColor(divider, "border", 1)
+    frame.navButtons = {}
+    local y = -12
+    for _, group in ipairs(NAV_GROUPS) do
+        local label = nav:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        label:SetPoint("TOPLEFT", nav, "TOPLEFT", 14, y)
+        label:SetPoint("RIGHT", nav, "RIGHT", -6, 0)
+        label:SetJustifyH("LEFT")
+        label:SetWordWrap(false)
+        label.themeRole = "navHeading"
+        label:SetText(CS.Theme.TitleText(CS.L[group.labelKey]))
+        Widgets.ApplyFontColor(label, "accentGold")
+        local line = nav:CreateTexture(nil, "ARTWORK")
+        line:SetPoint("TOPLEFT", nav, "TOPLEFT", 14, y - 18)
+        line:SetPoint("TOPRIGHT", nav, "TOPRIGHT", -14, y - 18)
+        line:SetHeight(1)
+        Widgets.ApplyTextureColor(line, "border", 1)
+        y = y - 23
+        for _, key in ipairs(group.pages) do
+            local btn = Widgets.CreateNavButton(nav, CS.L[pages[key].labelKey])
+            btn:SetPoint("TOPLEFT", nav, "TOPLEFT", 0, y)
+            btn:SetPoint("TOPRIGHT", nav, "TOPRIGHT", -1, y)
+            btn:SetScript("OnClick", function()
+                ConfigPanel.ShowPage(key)
+            end)
+            frame.navButtons[key] = btn
+            y = y - 28
+        end
+        y = y - 16
+    end
+    return nav
 end
 local function CreateMainFrame()
-    local themeKey = CS.Theme.Get() and CS.Theme.key
-    if frame and frame.themeKey == themeKey then
-        return frame
-    end
-    if frame then
-        frame:Hide()
-    end
+    if frame then return frame end
     local Widgets = CS.ConfigWidgets
     local L = CS.L
     frame = CreateFrame("Frame", "CharacterStatsConfigFrame", UIParent)
-    frame.themeKey = themeKey
-    local savedUi = CS.db and CS.db.ui
-    local savedWidth = savedUi and tonumber(savedUi.configWidth)
-    local savedHeight = savedUi and tonumber(savedUi.configHeight)
-    frame:SetSize(math.max(savedWidth or DEFAULT_WIDTH, MIN_WIDTH), math.max(savedHeight or DEFAULT_HEIGHT, MIN_HEIGHT))
+    frame:SetSize(GetSavedSize())
     frame:SetPoint("CENTER")
     frame:SetMovable(true)
     frame:SetResizable(true)
@@ -238,7 +185,7 @@ local function CreateMainFrame()
         frame:SetResizeBounds(MIN_WIDTH, MIN_HEIGHT)
     end
     frame:Hide()
-    CS.Theme.Window(frame, TITLE_HEIGHT + 1, true)
+    CS.Theme.Window(frame, TITLE_HEIGHT + 1)
     frame.titleBar = CreateFrame("Frame", nil, frame)
     frame.titleBar:SetPoint("TOPLEFT", frame, "TOPLEFT", 1, -1)
     frame.titleBar:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -1, -1)
@@ -246,84 +193,40 @@ local function CreateMainFrame()
     frame.titleBar:EnableMouse(true)
     frame.titleBar:RegisterForDrag("LeftButton")
     frame.titleBar:SetScript("OnDragStart", function() frame:StartMoving() end)
-    frame.titleBar:SetScript("OnDragStop", function() frame:StopMovingOrSizing() end)
+    frame.titleBar:SetScript("OnDragStop", function()
+        frame:StopMovingOrSizing()
+        SaveGeometry()
+    end)
+    local logo = CS.Theme.Logo(frame.titleBar)
+    logo:SetPoint("LEFT", frame.titleBar, "LEFT", 14, 0)
     frame.title = frame.titleBar:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-    frame.title:SetPoint("LEFT", frame.titleBar, "LEFT", 12, 0)
-    CS.Theme.SetTitle(frame.title, L.ADDON_TITLE or "CharacterStats")
+    frame.title:SetPoint("LEFT", logo, "RIGHT", 10, 0)
+    CS.Theme.SetTitle(frame.title, L.ADDON_TITLE)
     Widgets.ApplyFontColor(frame.title, "title")
     frame.version = frame.titleBar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     frame.version:SetPoint("LEFT", frame.title, "RIGHT", 8, -1)
     frame.version:SetText(CS.VERSION or "")
-    Widgets.ApplyFontColor(frame.version, "textMuted", 0.7)
-    if CS.Theme.key == "classic" then
-        frame.closeBtn = CreateCircleButton(frame.titleBar, "icon_close", true)
-    else
-        frame.closeBtn = CS.Theme.CloseButton(frame.titleBar, 22)
-    end
-    frame.closeBtn:SetPoint("RIGHT", frame.titleBar, "RIGHT", -8, 0)
-    frame.closeBtn:SetScript("OnClick", function()
-        ConfigPanel.Hide()
-    end)
-    if CS.Theme.key == "classic" then
-        frame.minBtn = CreateCircleButton(frame.titleBar, "icon_minus")
-    else
-        frame.minBtn = CS.Theme.IconButton(frame.titleBar, 22, "icon_minus")
-    end
-    frame.minBtn:SetPoint("RIGHT", frame.closeBtn, "LEFT", -6, 0)
+    Widgets.ApplyFontColor(frame.version, "textMuted")
+    frame.closeBtn = CS.Theme.CloseButton(frame.titleBar, 22)
+    frame.closeBtn:SetPoint("RIGHT", frame.titleBar, "RIGHT", -10, 0)
+    frame.closeBtn:SetScript("OnClick", ConfigPanel.Hide)
+    frame.minBtn = CS.Theme.IconButton(frame.titleBar, 22, "icon_minus")
+    frame.minBtn:SetPoint("RIGHT", frame.closeBtn, "LEFT", -8, 0)
     frame.minBtn:SetScript("OnClick", function()
         ConfigPanel.SetMinimized(not frame._minimized)
     end)
     frame.minBtn:HookScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
-        GameTooltip:SetText(frame._minimized and (L.TIP_EXPAND or "Expand") or (L.TIP_MINIMIZE or "Minimize"), 1, 1, 1)
+        GameTooltip:SetText(frame._minimized and L.TIP_EXPAND or L.TIP_MINIMIZE, 1, 1, 1)
         GameTooltip:Show()
     end)
     frame.minBtn:HookScript("OnLeave", function()
         GameTooltip:Hide()
     end)
-    if CS.Theme.key == "classic" then
-        frame.gearBtn = CreateCircleButton(frame.titleBar, "icon_gear")
-        frame.gearBtn.icon:SetSize(12, 12)
-    else
-        frame.gearBtn = CS.Theme.IconButton(frame.titleBar, 22, "icon_gear")
-    end
-    frame.gearBtn:SetPoint("RIGHT", frame.minBtn, "LEFT", -6, 0)
-    frame.gearBtn:SetScript("OnClick", function()
-        ConfigPanel.ToggleWindowSettings()
-    end)
-    frame.gearBtn:HookScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
-        GameTooltip:SetText(L.TIP_WINDOW_SETTINGS or "Window Settings", 1, 1, 1)
-        GameTooltip:Show()
-    end)
-    frame.gearBtn:HookScript("OnLeave", function()
-        GameTooltip:Hide()
-    end)
-    frame.nav = CreateFrame("Frame", nil, frame)
-    frame.nav:SetPoint("TOPLEFT", frame.titleBar, "BOTTOMLEFT", 0, 0)
-    frame.nav:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 1, 1)
-    frame.nav:SetWidth(NAV_WIDTH)
-    CS.Theme.CornerFill(frame.nav, "nav", (CS.Theme.Get()).windowRadius)
-    frame.nav.divider = frame.nav:CreateTexture(nil, "ARTWORK")
-    frame.nav.divider:SetPoint("TOPRIGHT", frame.nav, "TOPRIGHT", 0, 0)
-    frame.nav.divider:SetPoint("BOTTOMRIGHT", frame.nav, "BOTTOMRIGHT", 0, 0)
-    frame.nav.divider:SetWidth(1)
-    Widgets.ApplyTextureColor(frame.nav.divider, "border", 1)
-    frame.navButtons = {}
-    local navY = -8
-    for _, def in ipairs(pageOrder) do
-        local btn = Widgets.CreateNavButton(frame.nav, (def.labelKey and CS.L[def.labelKey]) or def.label)
-        btn:SetPoint("TOPLEFT", frame.nav, "TOPLEFT", 0, navY)
-        btn:SetPoint("TOPRIGHT", frame.nav, "TOPRIGHT", -1, navY)
-        btn:SetScript("OnClick", function()
-            ConfigPanel.ShowPage(def.key)
-        end)
-        frame.navButtons[def.key] = btn
-        navY = navY - 28
-    end
+    frame.nav = CreateNav()
     frame.content = CreateFrame("Frame", nil, frame)
     frame.content:SetPoint("TOPLEFT", frame.nav, "TOPRIGHT", CONTENT_PAD, -CONTENT_PAD)
-    frame.content:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -CONTENT_PAD, CONTENT_PAD)
+    frame.content:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -CONTENT_PAD + 4, CONTENT_PAD)
     frame.pageFrames = {}
     frame.resizeHandle = CreateFrame("Button", nil, frame)
     frame.resizeHandle:SetSize(16, 16)
@@ -336,48 +239,29 @@ local function CreateMainFrame()
     end)
     frame.resizeHandle:SetScript("OnMouseUp", function()
         frame:StopMovingOrSizing()
-        SaveFrameSize()
+        SaveGeometry()
     end)
     tinsert(UISpecialFrames, "CharacterStatsConfigFrame")
     frame:SetScript("OnHide", function()
-        if CS.FlushProfileSave then
-            CS.FlushProfileSave()
-        end
+        CS.FlushProfileSave()
     end)
     CS.Theme.ApplyFonts(frame)
     return frame
-end
-function ConfigPanel.OnThemeChanged()
-    local current = frame
-    if not current or not current:IsShown() then
-        if current then
-            current:Hide()
-        end
-        frame = nil
-        return
-    end
-    local page = current._activePage
-    local point, relativeTo, relativePoint, x, y = current:GetPoint(1)
-    current:Hide()
-    frame = nil
-    ConfigPanel.Show()
-    if frame and point then
-        frame:ClearAllPoints()
-        frame:SetPoint(point, relativeTo, relativePoint, x, y)
-    end
-    if page then
-        ConfigPanel.ShowPage(page)
-    end
 end
 local function GetPageFrame(key)
     local container = frame.pageFrames[key]
     if container then return container end
     local def = pages[key]
-    if not def then return nil end
     container = CreateFrame("Frame", nil, frame.content)
     container:SetAllPoints(frame.content)
     container:Hide()
-    container.page = def.create(container) or {}
+    if def.tabs then
+        container.page = CreateTabbedPage(container, def.tabs)
+    elseif def.entries then
+        container.page = ConfigPanel.CreateEntryPage(container, def.entries(CS.L), def.onChange)
+    else
+        container.page = def.create(container)
+    end
     CS.Theme.ApplyFonts(container)
     frame.pageFrames[key] = container
     return container
@@ -394,18 +278,13 @@ function ConfigPanel.ShowPage(key)
     end
     local container = GetPageFrame(key)
     container:Show()
-    if container.page.Refresh then
-        container.page:Refresh()
-    end
+    container.page:Refresh()
     frame._activePage = key
-    if key ~= WINDOW_PAGE then
-        frame._lastAddonPage = key
-    end
 end
 function ConfigPanel.RefreshActivePage()
     if not frame or not frame:IsShown() or not frame._activePage then return end
     local container = frame.pageFrames[frame._activePage]
-    if container and container.page.Refresh then
+    if container then
         container.page:Refresh()
     end
 end
@@ -470,16 +349,19 @@ function ConfigPanel.Open()
 end
 function ConfigPanel.Show()
     if InCombatLockdown() then
-        CS.PrintMsg(CS.L.MSG_COMBAT_OPTIONS or "Cannot open options during combat", "error")
+        CS.PrintMsg(CS.L.MSG_COMBAT_OPTIONS, "error")
         return
     end
+    local created = frame == nil
     CreateMainFrame()
     frame:SetScript("OnUpdate", nil)
     frame:SetScale((CS.db and CS.db.uiScale) or 1.0)
+    if created then
+        RestorePosition()
+    end
     ConfigPanel.SetMinimized(false)
     frame:Show()
-    ConfigPanel.RefreshTheme()
-    ConfigPanel.ShowPage(frame._activePage or (pageOrder[1] and pageOrder[1].key))
+    ConfigPanel.ShowPage(frame._activePage or FIRST_PAGE)
 end
 function ConfigPanel.Hide()
     if frame then
@@ -496,5 +378,4 @@ end
 function ConfigPanel.IsShown()
     return frame and frame:IsShown()
 end
-CS.Theme.OnChange(ConfigPanel.OnThemeChanged)
 return ConfigPanel

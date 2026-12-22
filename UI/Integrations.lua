@@ -221,11 +221,9 @@ end
 local popup
 local POPUP_HEADER = 40
 local function CreatePopup()
-    if popup and popup.themeKey == ns.Theme.key then return popup end
-    if popup then popup:Hide() end
+    if popup then return popup end
     local Widgets = ns.ConfigWidgets
     popup = CreateFrame("Frame", "CharacterStatsConflictPopup", UIParent)
-    popup.themeKey = ns.Theme.key
     popup:SetSize(460, 220)
     popup:SetPoint("CENTER", UIParent, "CENTER", 0, 120)
     popup:SetFrameStrata("DIALOG")

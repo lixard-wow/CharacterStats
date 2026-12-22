@@ -123,8 +123,7 @@ ns.DEFAULTS = {
     enchantDisplay = "icon",
     characterButton = false,
     yieldToOtherAddons = false,
-    drawerOpen = true,
-    drawerTab = "stats",
+    stripPreviousOrientation = false,
     gearColorMyth = { r = 1, g = 0.5, b = 0 },
     gearColorCrafted = { r = 1, g = 0.5, b = 0 },
     gearColorHero = { r = 0.64, g = 0.21, b = 0.93 },
@@ -1229,6 +1228,17 @@ ns.THEMES = {
     { id = "WARLOCK", class = true },
     { id = "WARRIOR", class = true },
 }
+local MISSING_CLASSES = {}
+if ns.IS_FOREVER then
+    MISSING_CLASSES = { DEATHKNIGHT = true, DEMONHUNTER = true, EVOKER = true, MONK = true }
+elseif ns.IS_CLASSIC then
+    MISSING_CLASSES = { DEMONHUNTER = true, EVOKER = true }
+end
+for index = #ns.THEMES, 1, -1 do
+    if MISSING_CLASSES[ns.THEMES[index].id] then
+        table.remove(ns.THEMES, index)
+    end
+end
 local function MuteColor(r, g, b, amount)
     amount = amount or 0.15
     local gray = 0.5
@@ -1295,14 +1305,32 @@ ns.GetThemeName = function(themeId)
     end
     return themeId
 end
+local SPEC_SLOTS = { "Primary", "Secondary" }
+ns.IsSpecSlotKey = function(key)
+    local slot = type(key) == "string" and key:match(":(.+)$")
+    return slot == SPEC_SLOTS[1] or slot == SPEC_SLOTS[2]
+end
+ns.HasDualSpec = function()
+    local getNum = rawget(_G, "GetNumSpecGroups")
+    return not getNum or (getNum() or 1) > 1
+end
+ns.GetSpecLabel = function(specName)
+    if ns.IS_FOREVER then
+        if specName == SPEC_SLOTS[1] then return ns.L.SPEC_PRIMARY end
+        if specName == SPEC_SLOTS[2] then return ns.L.SPEC_SECONDARY end
+    end
+    return specName
+end
 ns.GetProfileList = function()
     local profiles = {"Default"}
     local db = ns.db
     if db and db.profiles then
         local specProfileNames = {}
         if db.specProfiles and db.specProfiles.map then
-            for _, profileName in pairs(db.specProfiles.map) do
-                specProfileNames[profileName] = true
+            for key, profileName in pairs(db.specProfiles.map) do
+                if not ns.IS_FOREVER or ns.IsSpecSlotKey(key) then
+                    specProfileNames[profileName] = true
+                end
             end
         end
         for name in pairs(db.profiles) do
@@ -1409,6 +1437,9 @@ ns.IsOtherClassSpecName = function(name)
     return GetOtherClassSpecNames()[name] == true
 end
 ns.GetCurrentSpecName = function()
+    if ns.IS_FOREVER then
+        return SPEC_SLOTS[C_SpecializationInfo.GetActiveSpecGroup() or 1] or SPEC_SLOTS[1]
+    end
     if GetSpecialization and GetSpecializationInfo then
         local specIndex = GetSpecialization()
         if specIndex then
@@ -1429,6 +1460,10 @@ ns.GetCurrentSpecName = function()
 end
 ns.GetSpecNames = function()
     local specs = {}
+    if ns.IS_FOREVER then
+        specs[1], specs[2] = SPEC_SLOTS[1], SPEC_SLOTS[2]
+        return specs
+    end
     if GetNumSpecializations and GetSpecializationInfo then
         local numSpecs = GetNumSpecializations() or 0
         if numSpecs > 0 then
@@ -1518,7 +1553,22 @@ local GLOBAL_SETTINGS = {
     conflictsIgnored = true,
     uiTheme = true,
     localeOverride = true,
+    ledgerAlwaysGrouped = true,
 }
+local function MoveUngroupedLedger(settings)
+    if settings.style == "ledger" and settings.groupedLayout == false then
+        settings.style = "original"
+        settings.groupedLayout = true
+    end
+end
+ns.MigrateUngroupedLedger = function(db)
+    if db.ledgerAlwaysGrouped then return end
+    db.ledgerAlwaysGrouped = true
+    MoveUngroupedLedger(db)
+    for _, profile in pairs(db.profiles or {}) do
+        MoveUngroupedLedger(profile)
+    end
+end
 local saveTimer = nil
 local SAVE_DELAY = 1.0
 ns.ResetToDefaults = function()
@@ -1592,6 +1642,7 @@ ns.FlushProfileSave = function()
         ns.SaveToActiveProfile()
     end
 end
+local LoadProfile
 ns.SwitchProfile = function(name)
     local db = ns.db
     if not db then return false end
@@ -1606,6 +1657,21 @@ ns.SwitchProfile = function(name)
         db.profiles[name].statColors.ilvl = nil
     end
     ns.FlushProfileSave()
+    return LoadProfile(db, name)
+end
+ns.ResetActiveProfile = function()
+    local db = ns.db
+    if not db then return false end
+    if saveTimer then
+        saveTimer:Cancel()
+        saveTimer = nil
+    end
+    local name = db.activeProfile or "Default"
+    db.profiles = db.profiles or {}
+    db.profiles[name] = DeepCopy(ns.DEFAULTS)
+    return LoadProfile(db, name)
+end
+LoadProfile = function(db, name)
     local profile = db.profiles[name]
     local keysToRemove = {}
     for k in pairs(db) do
@@ -1666,6 +1732,7 @@ ns.SetSpecProfilesEnabled = function(enabled)
     db.specProfiles = db.specProfiles or { enabled = false, map = {} }
     db.specProfiles.enabled = enabled
     if enabled then
+        ns.FlushProfileSave()
         db.specProfiles.lastGlobalProfile = db.activeProfile
         local specs = ns.GetSpecNames()
         if not specs or #specs == 0 then
@@ -1694,6 +1761,13 @@ ns.SetSpecProfilesEnabled = function(enabled)
         end
     end
 end
+ns.GetSpecProfileName = function(specName)
+    local map = ns.db and ns.db.specProfiles and ns.db.specProfiles.map or {}
+    local mapped = map[GetSpecMapKey(specName)]
+    if mapped then return mapped end
+    local sharedName = ns.IS_FOREVER or GetOtherClassSpecNames()[specName] == true
+    return sharedName and GetQualifiedSpecProfileName(specName) or specName
+end
 ns.GetSpecProfile = function(specName)
     local db = ns.db
     if not db or not specName then return specName end
@@ -1703,7 +1777,7 @@ ns.GetSpecProfile = function(specName)
     local map = db.specProfiles.map
     local key = GetSpecMapKey(specName)
     if map[key] then return map[key] end
-    local sharedName = GetOtherClassSpecNames()[specName] == true
+    local sharedName = ns.IS_FOREVER or GetOtherClassSpecNames()[specName] == true
     local legacy = map[specName]
     local profileName
     if legacy and db.profiles[legacy] and (legacy ~= specName or not sharedName) then
@@ -1713,6 +1787,8 @@ ns.GetSpecProfile = function(specName)
         if not db.profiles[profileName] then
             if legacy and db.profiles[legacy] then
                 ns.CopyProfile(legacy, profileName)
+            elseif db.profiles[db.specProfiles.lastGlobalProfile or db.activeProfile] then
+                ns.CopyProfile(db.specProfiles.lastGlobalProfile or db.activeProfile, profileName)
             else
                 ns.CreateProfile(profileName)
             end
@@ -1735,13 +1811,8 @@ ns.OnSpecChanged = function()
         local profileName = ns.GetSpecProfile(specName)
         if profileName and profileName ~= ns.GetActiveProfile() then
             ns.SwitchProfile(profileName)
-            if ns.StatsFrame then
-                ns.StatsFrame:RestorePosition()
-                ns.StatsFrame:ApplyStyle()
-                ns.StatsFrame:Refresh()
-            end
-            if ns.PaperdollPanel then
-                ns.PaperdollPanel:Refresh()
+            if ns.loggedIn then
+                ns.ApplyProfile()
             end
         end
     end

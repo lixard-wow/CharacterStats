@@ -10,146 +10,49 @@ Theme.ART = MEDIA .. "Art\\"
 local BARLOW = FONTS .. "Barlow-Regular.ttf"
 local BARLOW_SEMI = FONTS .. "Barlow-SemiBold.ttf"
 local BARLOW_COND = FONTS .. "BarlowCondensed-Bold.ttf"
-local CINZEL = FONTS .. "Cinzel-Bold.ttf"
-local SOURCE = FONTS .. "SourceSans3-Regular.ttf"
-local SOURCE_BOLD = FONTS .. "SourceSans3-Bold.ttf"
 local NON_LATIN = { ruRU = true, koKR = true, zhCN = true, zhTW = true }
 local function UseGameFont()
     return NON_LATIN[ns.ACTIVE_LOCALE or GetLocale()] == true or NON_LATIN[GetLocale()] == true
 end
-Theme.ORDER = { "workbench", "ledger", "horde", "alliance", "classic" }
-Theme.THEMES = {
-    workbench = {
-        nameKey = "THEME_WORKBENCH", fallbackName = "Workbench",
-        descKey = "THEME_WORKBENCH_DESC", fallbackDesc = "Flat charcoal with a green accent.",
-        fonts = { body = BARLOW, strong = BARLOW_SEMI, heading = BARLOW_SEMI, title = BARLOW_COND, button = BARLOW_SEMI },
-        titleSize = 18, windowRadius = 10, buttonRadius = 4, sizeBoost = 2,
-        uppercaseTitle = true, headerFill = true, stripe = true,
-        colors = {
-            window = Hex("#171a1f"), header = Hex("#1d2127"), nav = Hex("#14171b"), surface = Hex("#1d2127"),
-            field = Hex("#121519"), hover = Hex("#262b32"), border = Hex("#2c323a"), line = Hex("#2c323a"),
-            accent = Hex("#4fbf8f"), text = Hex("#e8ebee"), muted = Hex("#9aa3ad"), title = Hex("#e8ebee"), heading = Hex("#e8ebee"),
-            button = Hex("#262b32"), buttonBorder = Hex("#2c323a"), buttonHover = Hex("#30363f"), buttonText = Hex("#e8ebee"),
-            primary = Hex("#2f8f68"), primaryBorder = Hex("#2f8f68"), primaryHover = Hex("#36a377"), primaryText = Hex("#ffffff"),
-            disabled = Hex("#5c646d"),
-        },
-    },
-    ledger = {
-        nameKey = "THEME_LEDGER", fallbackName = "Artisan Ledger",
-        descKey = "THEME_LEDGER_DESC", fallbackDesc = "Walnut and brass with engraved headings.",
-        fonts = { body = SOURCE, strong = SOURCE_BOLD, heading = CINZEL, title = CINZEL, button = SOURCE_BOLD },
-        titleSize = 15, windowRadius = 4, buttonRadius = 4, sizeBoost = 2,
-        innerFrame = true,
-        colors = {
-            window = Hex("#1c1611"), header = Hex("#1c1611"), nav = Hex("#18130f"), surface = Hex("#241c15"),
-            field = Hex("#120e0b"), hover = Hex("#2e241b"), border = Hex("#5a4630"), line = Hex("#3a2e22"),
-            accent = Hex("#c9a35a"), text = Hex("#efe6d6"), muted = Hex("#bfb19e"), title = Hex("#e9d9b4"), heading = Hex("#f3e6c8"),
-            button = Hex("#241c15"), buttonBorder = Hex("#5a4630"), buttonHover = Hex("#2e241b"), buttonText = Hex("#e9d9b4"),
-            primary = Hex("#c9a35a"), primaryBorder = Hex("#e2c07a"), primaryHover = Hex("#d6b06a"), primaryText = Hex("#1c1611"),
-            disabled = Hex("#6b5d4e"),
-        },
-    },
-    horde = {
-        nameKey = "THEME_HORDE", fallbackName = "Horde",
-        descKey = "THEME_HORDE_DESC", fallbackDesc = "Blood red and iron with bronze headings.",
-        fonts = { body = SOURCE, strong = SOURCE_BOLD, heading = CINZEL, title = CINZEL, button = SOURCE_BOLD },
-        titleSize = 15, windowRadius = 4, buttonRadius = 4, sizeBoost = 2,
-        innerFrame = true,
-        colors = {
-            window = Hex("#1a0f0c"), header = Hex("#1a0f0c"), nav = Hex("#160c0a"), surface = Hex("#24140f"),
-            field = Hex("#100806"), hover = Hex("#2c1813"), border = Hex("#6a2e24"), line = Hex("#3d1f19"),
-            accent = Hex("#d5462f"), text = Hex("#f1e4dc"), muted = Hex("#c2a69a"), title = Hex("#e8c9a0"), heading = Hex("#f5ddd0"),
-            button = Hex("#24140f"), buttonBorder = Hex("#6a2e24"), buttonHover = Hex("#2c1813"), buttonText = Hex("#f0d6c4"),
-            primary = Hex("#a82c20"), primaryBorder = Hex("#d5462f"), primaryHover = Hex("#bd3526"), primaryText = Hex("#fff1e8"),
-            disabled = Hex("#6e534b"),
-        },
-    },
-    alliance = {
-        nameKey = "THEME_ALLIANCE", fallbackName = "Alliance",
-        descKey = "THEME_ALLIANCE_DESC", fallbackDesc = "Royal blue and gold with engraved headings.",
-        fonts = { body = SOURCE, strong = SOURCE_BOLD, heading = CINZEL, title = CINZEL, button = SOURCE_BOLD },
-        titleSize = 15, windowRadius = 4, buttonRadius = 4, sizeBoost = 2,
-        innerFrame = true,
-        colors = {
-            window = Hex("#0f1522"), header = Hex("#0f1522"), nav = Hex("#0c111c"), surface = Hex("#141d2e"),
-            field = Hex("#090e18"), hover = Hex("#1a2539"), border = Hex("#36507e"), line = Hex("#1f2c45"),
-            accent = Hex("#d8b45a"), text = Hex("#e8edf6"), muted = Hex("#a6b3c9"), title = Hex("#e6cf8f"), heading = Hex("#eef2f9"),
-            button = Hex("#141d2e"), buttonBorder = Hex("#36507e"), buttonHover = Hex("#1a2539"), buttonText = Hex("#dbe4f3"),
-            primary = Hex("#2a5aa8"), primaryBorder = Hex("#d8b45a"), primaryHover = Hex("#3368bd"), primaryText = Hex("#f6f8fc"),
-            disabled = Hex("#4e5b72"),
-        },
-    },
-    classic = {
-        nameKey = "THEME_CLASSIC", fallbackName = "Classic",
-        descKey = "THEME_CLASSIC_DESC", fallbackDesc = "The original CharacterStats look.",
-        titleSize = 16, windowRadius = 0, buttonRadius = 0,
-        headerFill = true,
-        colors = {
-            window = { 0.06, 0.06, 0.06, 0.98 }, header = { 0.08, 0.08, 0.08, 1 }, nav = { 0.045, 0.045, 0.045, 1 }, surface = { 0.07, 0.07, 0.07, 1 },
-            field = { 0.10, 0.10, 0.10, 1 }, hover = { 0.12, 0.12, 0.12, 1 }, border = { 0.22, 0.22, 0.22, 1 }, line = { 0.28, 0.28, 0.28, 1 },
-            accent = { 0.78, 0.66, 0.22, 1 }, text = { 0.92, 0.91, 0.86, 1 }, muted = { 0.70, 0.70, 0.70, 1 },
-            title = { 0.92, 0.91, 0.86, 1 }, heading = { 0.92, 0.91, 0.86, 1 },
-            button = { 0.12, 0.12, 0.12, 1 }, buttonBorder = { 0.22, 0.22, 0.22, 1 }, buttonHover = { 0.18, 0.18, 0.18, 1 }, buttonText = { 0.70, 0.70, 0.70, 1 },
-            primary = { 0.12, 0.12, 0.12, 1 }, primaryBorder = { 0.78, 0.66, 0.22, 1 }, primaryHover = { 0.18, 0.18, 0.18, 1 }, primaryText = { 0.92, 0.91, 0.86, 1 },
-            disabled = { 0.40, 0.40, 0.40, 1 },
-        },
-    },
+Theme.T = {
+    fonts = { body = BARLOW, strong = BARLOW_SEMI, heading = BARLOW_SEMI, title = BARLOW_COND, navHeading = BARLOW_COND, button = BARLOW_SEMI },
+    titleSize = 18,
+    radius = 4,
+    sizeBoost = 2,
 }
-function Theme.GetName(key)
-    local def = Theme.THEMES[key]
-    if not def then return key end
-    return ns.L[def.nameKey] or def.fallbackName
-end
-function Theme.GetDescription(key)
-    local def = Theme.THEMES[key]
-    if not def then return "" end
-    return ns.L[def.descKey] or def.fallbackDesc
-end
-function Theme.Load()
-    local db = ns.db
-    local key = db and db.uiTheme
-    if not Theme.THEMES[key] then key = "classic" end
-    Theme.key = key
-    Theme.T = Theme.THEMES[key]
-    local C = {}
-    for k, v in pairs(Theme.T.colors) do C[k] = v end
-    if key == "classic" and ns.GetCurrentThemeColor then
-        local r, g, b = ns.GetCurrentThemeColor()
-        if r then
-            C.accent = { r, g, b, 1 }
-            C.primaryBorder = C.accent
-        end
-    end
-    Theme.C = C
-end
+Theme.C = {
+    window = Hex("#191817"), header = Hex("#211f1d"), nav = Hex("#131211"), surface = Hex("#211f1d"),
+    field = Hex("#0e0d0d"), hover = Hex("#2b2825"), border = Hex("#3b3733"), line = Hex("#3b3733"),
+    accent = Hex("#c7a838"), text = Hex("#efece6"), muted = Hex("#aaa49a"), title = Hex("#efece6"), heading = Hex("#efece6"),
+    button = Hex("#2b2825"), buttonBorder = Hex("#3b3733"), buttonHover = Hex("#38342f"), buttonText = Hex("#efece6"),
+    primary = Hex("#c7a838"), primaryBorder = Hex("#c7a838"), primaryHover = Hex("#d9bb4e"), primaryText = Hex("#191817"),
+    danger = Hex("#8a3a32"), dangerText = Hex("#f0a59b"), disabled = Hex("#67625b"),
+}
+local LOGO_BARS = {
+    { Hex("#24a83a"), 16 },
+    { Hex("#cf3038"), 9 },
+    { Hex("#2478d6"), 16 },
+    { Hex("#e0b030"), 10 },
+}
+local LOGO_BASE = Hex("#a87d4f")
 function Theme.Get()
-    if not Theme.C then Theme.Load() end
     return Theme.T, Theme.C
 end
-local listeners = {}
-function Theme.OnChange(fn)
-    listeners[#listeners + 1] = fn
-end
-function Theme.Set(key)
-    if not Theme.THEMES[key] or not ns.db then return end
-    ns.db.uiTheme = key
-    Theme.Load()
-    for _, fn in ipairs(listeners) do
-        local ok, err = pcall(fn, key)
-        if not ok then
-            geterrorhandler()(err)
-        end
+function Theme.Logo(parent)
+    local logo = CreateFrame("Frame", nil, parent)
+    logo:SetSize(#LOGO_BARS * 7 + 4, 18)
+    local base = logo:CreateTexture(nil, "ARTWORK")
+    base:SetPoint("BOTTOMLEFT")
+    base:SetPoint("BOTTOMRIGHT")
+    base:SetHeight(2)
+    base:SetColorTexture(LOGO_BASE[1], LOGO_BASE[2], LOGO_BASE[3], 1)
+    for i, bar in ipairs(LOGO_BARS) do
+        local tex = logo:CreateTexture(nil, "ARTWORK")
+        tex:SetPoint("BOTTOMLEFT", logo, "BOTTOMLEFT", 3 + (i - 1) * 7, 2)
+        tex:SetSize(5, bar[2])
+        tex:SetColorTexture(bar[1][1], bar[1][2], bar[1][3], 1)
     end
-end
-function Theme.Cycle()
-    local current = Theme.key or "classic"
-    for i, key in ipairs(Theme.ORDER) do
-        if key == current then
-            Theme.Set(Theme.ORDER[i % #Theme.ORDER + 1])
-            return
-        end
-    end
-    Theme.Set(Theme.ORDER[1])
+    return logo
 end
 local pendingFonts = {}
 local retrying = false
@@ -193,12 +96,10 @@ function Theme.SetFont(fs, file, size, flags)
         C_Timer.After(0.3, RetryFonts)
     end
 end
-function Theme.FontFor(role)
-    local T = Theme.Get()
-    return T.fonts and (T.fonts[role] or T.fonts.body) or nil
+function Theme.TitleText(text)
+    return UseGameFont() and text or text:upper()
 end
 local function ApplyFontTo(fs, T)
-    if not T.fonts then return end
     local _, size, flags = fs:GetFont()
     size = size or 12
     local role = fs.themeRole or "body"
@@ -213,12 +114,12 @@ local function ApplyFontTo(fs, T)
     end
     Theme.SetFont(fs, T.fonts[role] or T.fonts.body, math.floor(size + 0.5), flags)
     if role == "title" and fs.rawTitle then
-        fs:SetText(T.uppercaseTitle and fs.rawTitle:upper() or fs.rawTitle)
+        fs:SetText(Theme.TitleText(fs.rawTitle))
     end
 end
 function Theme.ApplyFonts(root)
-    local T = Theme.Get()
-    if not T.fonts or not root then return end
+    local T = Theme.T
+    if not root then return end
     for _, region in ipairs({ root:GetRegions() }) do
         if region.GetObjectType and region:GetObjectType() == "FontString" and not region.themeSkip then
             ApplyFontTo(region, T)
@@ -231,8 +132,7 @@ end
 function Theme.SetTitle(fs, text)
     fs.themeRole = "title"
     fs.rawTitle = text
-    local T = Theme.Get()
-    fs:SetText(T.uppercaseTitle and text:upper() or text)
+    fs:SetText(Theme.TitleText(text))
 end
 function Theme.Shape(tex, radius)
     if radius and radius > 0 and tex.SetTextureSliceMargins then
@@ -295,45 +195,25 @@ function Theme.CornerFill(frame, colorKey, radius, layer, sublevel)
     lower:SetHeight(radius)
     return textures
 end
-function Theme.Window(frame, headerHeight, noRing)
+function Theme.Window(frame, headerHeight)
     local T, C = Theme.Get()
-    Theme.Box(frame, "window", "border", T.windowRadius)
-    if T.headerFill then
-        local header = frame:CreateTexture(nil, "BACKGROUND", nil, 1)
-        header:SetPoint("TOPLEFT", 1, -1)
-        header:SetPoint("TOPRIGHT", -1, -1)
-        header:SetHeight(headerHeight - 1)
-        Theme.Shape(header, T.windowRadius)
-        Theme.Tint(header, C.header)
-        local square = frame:CreateTexture(nil, "BACKGROUND", nil, 1)
-        square:SetPoint("BOTTOMLEFT", header, "BOTTOMLEFT", 0, 0)
-        square:SetPoint("BOTTOMRIGHT", header, "BOTTOMRIGHT", 0, 0)
-        square:SetHeight(math.min(headerHeight - 1, T.windowRadius or 0))
-        square:SetColorTexture(C.header[1], C.header[2], C.header[3], 1)
-    end
+    Theme.Box(frame, "window", "border", T.radius)
+    local header = frame:CreateTexture(nil, "BACKGROUND", nil, 1)
+    header:SetPoint("TOPLEFT", 1, -1)
+    header:SetPoint("TOPRIGHT", -1, -1)
+    header:SetHeight(headerHeight - 1)
+    Theme.Shape(header, T.radius)
+    Theme.Tint(header, C.header)
+    local square = frame:CreateTexture(nil, "BACKGROUND", nil, 1)
+    square:SetPoint("BOTTOMLEFT", header, "BOTTOMLEFT", 0, 0)
+    square:SetPoint("BOTTOMRIGHT", header, "BOTTOMRIGHT", 0, 0)
+    square:SetHeight(T.radius)
+    square:SetColorTexture(C.header[1], C.header[2], C.header[3], 1)
     local line = frame:CreateTexture(nil, "BORDER")
     line:SetPoint("TOPLEFT", 1, -headerHeight)
     line:SetPoint("TOPRIGHT", -1, -headerHeight)
     line:SetHeight(1)
     line:SetColorTexture(C.line[1], C.line[2], C.line[3], 1)
-    if T.stripe then
-        local stripe = frame:CreateTexture(nil, "BORDER", nil, 1)
-        stripe:SetPoint("TOPLEFT", 1, -headerHeight)
-        stripe:SetSize(48, 2)
-        stripe:SetColorTexture(C.accent[1], C.accent[2], C.accent[3], 1)
-    end
-    if T.innerFrame and not noRing then
-        local ring = frame:CreateTexture(nil, "BACKGROUND", nil, 2)
-        ring:SetPoint("TOPLEFT", 4, -4)
-        ring:SetPoint("BOTTOMRIGHT", -4, 4)
-        Theme.Shape(ring, T.windowRadius)
-        Theme.Tint(ring, C.line)
-        local ringFill = frame:CreateTexture(nil, "BACKGROUND", nil, 3)
-        ringFill:SetPoint("TOPLEFT", ring, 1, -1)
-        ringFill:SetPoint("BOTTOMRIGHT", ring, -1, 1)
-        Theme.Shape(ringFill, T.windowRadius)
-        Theme.Tint(ringFill, C.window)
-    end
     frame.headerLine = line
 end
 function Theme.CloseButton(parent, size)
@@ -344,7 +224,7 @@ function Theme.IconButton(parent, size, iconName)
     local T = Theme.T
     local button = CreateFrame("Button", nil, parent)
     button:SetSize(size, size)
-    local fill = Theme.Box(button, "button", "buttonBorder", T.buttonRadius)
+    local fill = Theme.Box(button, "button", "buttonBorder", T.radius)
     local icon = button:CreateTexture(nil, "ARTWORK")
     button.icon = icon
     icon:SetTexture(Theme.ART .. iconName)

@@ -30,7 +30,6 @@ Keep your item level and stats on screen without opening the character window. C
 | `/cs` | Show or hide the stat panel |
 | `/cs config` | Open the options (`/cs options` also works) |
 | `/cs style` | Choose a look (`/cs look` also works) |
-| `/cs theme` | Switch the options window theme |
 | `/cs locale` | Choose the addon's language |
 | `/cs show` / `/cs hide` | Show or hide the stat panel |
 | `/cs reset` | Put the stat panel back in its default position |

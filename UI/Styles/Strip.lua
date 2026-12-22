@@ -113,9 +113,12 @@ local function CreateStatsRenderer(parent)
 end
 Styles.Register("companion", {
     order = 3,
-    label = ns.L.STYLE_COMPANION or "Companion",
-    labelKey = "STYLE_COMPANION",
+    label = ns.L.STYLE_STRIP,
+    labelKey = "STYLE_STRIP",
+    startsHorizontal = true,
     CreateStatsRenderer = CreateStatsRenderer,
-    replacesPaperdollPane = false,
-    usesDrawer = true,
+    CreatePaperdollRenderer = function(panel)
+        return Styles.CreateListPaperdollRenderer(panel, { tiles = true, gearSummary = true })
+    end,
+    replacesPaperdollPane = true,
 })

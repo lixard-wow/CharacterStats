@@ -1,5 +1,34 @@
 ﻿# Changelog
 
+## Version 2.3.0
+
+### Added
+
+- "Reset this profile" sets only the profile you are using back to the defaults. "Reset everything" is now separate.
+- Item level and upgrade level settings show a sample gear slot that updates as you change them.
+- The options window remembers where you left it.
+
+### Changed
+
+- The options are sorted by what you are changing: the stats frame, the character frame, or the addon itself. Your settings carry over.
+- Only settings that apply to your current choices are shown, and pages have a scroll bar.
+- Looks are picked from previews on the Look page.
+- One new window theme, based on the addon's icon, replaces the five window themes. The stats frame keeps its look. `/cs theme` now opens the options.
+- The accent color setting is now "Header color" on the Look page. It no longer changes the options window, and it only lists classes that exist in your game version.
+- WoW Forever: profiles can follow your primary and secondary spec, matching dual spec, instead of listing every spec. Your current settings are copied to both, and older spec profiles stay in the profile list.
+- WoW Forever: the upgrade level and upgrade color settings are gone, since items there have no upgrade levels.
+- The upgrade track colors are now on the Upgrade tab.
+- The Companion look is now called Strip. Its side drawer is gone, and the character frame shows your stats as tiles that match the strip. Picking Strip starts it as one horizontal row; you can still switch to vertical under Layout. If you already use it, your settings stay as they are.
+- Ledger always shows its headers. Turning them off made it the same as Original, so anyone who had them off is now on Original. The switch is still there for Meters.
+- Turning on "Switch with your spec" now starts each new spec profile as a copy of the settings you were using, instead of the defaults. Spec profiles you already have are not changed.
+- The share window, look picker, language picker and popups all use the new theme.
+
+### Fixed
+
+- WoW Forever: missing enchants are now also flagged on legs, on bows, guns and crossbows (scopes), and on head and shoulders at level 60.
+- WoW Forever and MoP Classic: the item level on each gear slot now uses the color of the item instead of always being white.
+- Switching profile or specialization now applies every setting right away, including showing or hiding the stats frame, gear slot details, the minimap button and the wider character window.
+
 ## Version 2.2.2
 
 ### Changed

@@ -387,21 +387,6 @@ local function ShouldReplacePane()
     if ns.Integrations and ns.Integrations.StatsPaneTaken() then return false end
     return ns.Styles.GetActive().replacesPaperdollPane == true
 end
-local function ShouldShowDrawer()
-    local db = ns.db
-    if not db or not db.paperdollEnabled then return false end
-    if ns.Integrations and ns.Integrations.CharacterFrameTaken() then return false end
-    return ns.Styles.GetActive().usesDrawer == true
-end
-local function UpdateDrawer()
-    local drawer = ns.CompanionDrawer
-    if not drawer then return end
-    if ShouldShowDrawer() and PaperDollFrame and PaperDollFrame:IsShown() then
-        drawer:Show()
-    else
-        drawer:Hide()
-    end
-end
 function PaperdollPanel:Create()
     if panel then return panel end
     local statsPane = GetCharacterStatsPane()
@@ -423,7 +408,6 @@ function PaperdollPanel:Create()
 end
 function PaperdollPanel:Attach()
     if not PaperDollFrame then return end
-    UpdateDrawer()
     if not ShouldReplacePane() then
         self:DetachPane()
         return
@@ -453,9 +437,6 @@ function PaperdollPanel:DetachPane()
     ShowStatsPaneChildren()
 end
 function PaperdollPanel:Detach()
-    if ns.CompanionDrawer then
-        ns.CompanionDrawer:Hide()
-    end
     self:DetachPane()
 end
 function PaperdollPanel:Toggle()
@@ -466,12 +447,9 @@ function PaperdollPanel:Toggle()
     end
 end
 function PaperdollPanel:IsAttached()
-    return isAttached or (ns.CompanionDrawer ~= nil and ns.CompanionDrawer:IsShown())
+    return isAttached
 end
 function PaperdollPanel:Refresh()
-    if ns.CompanionDrawer and ns.CompanionDrawer:IsShown() then
-        ns.CompanionDrawer:Refresh()
-    end
     if not isAttached or not panel or not panel:IsShown() then return end
     if not ShouldReplacePane() then
         self:DetachPane()
