@@ -1563,6 +1563,27 @@ local function MoveUngroupedLedger(settings)
         settings.groupedLayout = true
     end
 end
+local FONT_FLAGS = { OUTLINE = true, THICKOUTLINE = true, MONOCHROME = true }
+local function CleanFontOutline(settings)
+    local value = settings.fontOutline
+    if value == nil or value == "" then return end
+    if type(value) == "string" then
+        local valid = true
+        for flag in value:gmatch("[^,%s]+") do
+            valid = valid and FONT_FLAGS[flag] == true
+        end
+        if valid then return end
+    end
+    settings.fontOutline = ""
+end
+ns.MigrateFontOutline = function(db)
+    CleanFontOutline(db)
+    for _, profile in pairs(db.profiles or {}) do
+        if type(profile) == "table" then
+            CleanFontOutline(profile)
+        end
+    end
+end
 ns.MigrateUngroupedLedger = function(db)
     if db.ledgerAlwaysGrouped then return end
     db.ledgerAlwaysGrouped = true

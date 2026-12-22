@@ -213,6 +213,7 @@ eventFrame:SetScript("OnEvent", function(self, event, arg1, ...)
         end
         ns.db = CharacterStatsDB
         ns.MigrateUngroupedLedger(ns.db)
+        ns.MigrateFontOutline(ns.db)
         EnsureTableDefaults(ns.db, ns.DEFAULTS, "stats")
         if not rawget(ns.db, "statOrder") then
             ns.db.statOrder = {}

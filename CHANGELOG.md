@@ -1,5 +1,11 @@
 ﻿# Changelog
 
+## Version 3.0.1
+
+### Fixed
+
+- Fixed an error at login that kept the stats frame from showing for players whose font outline setting was saved by an older version.
+
 ## Version 3.0.0
 
 ### Added
