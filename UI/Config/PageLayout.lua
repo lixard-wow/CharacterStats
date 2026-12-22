@@ -29,6 +29,18 @@ local function BuildEntries(L)
                 CS.MarkProfileDirty()
             end,
         },
+        {
+            kind = "buttons",
+            buttons = {
+                {
+                    label = L.TIP_RESET_POSITION,
+                    onClick = function()
+                        CS.StatsFrame:ResetPosition()
+                        CS.MarkProfileDirty()
+                    end,
+                },
+            },
+        },
         { kind = "header", label = L.SECTION_ARRANGEMENT },
         {
             kind = "slider", key = "frameScale", label = L.LABEL_FRAME_SCALE,

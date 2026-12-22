@@ -151,6 +151,16 @@ local function EnsureOverflow(bar)
     bar.over = over
     return over
 end
+local lastBonus = {}
+local lastValue = {}
+local function FillBar(bar, value, known, key, fallback)
+    if key and type(value) == "number" and not ns.IsSecretValue(value) then
+        known[key] = value
+    end
+    if not pcall(bar.SetValue, bar, value) then
+        bar:SetValue(key and known[key] or fallback)
+    end
+end
 local function SetDiminishingBar(bar, statId)
     local db = ns.db
     if db and db.showDiminishing == false then return false end
@@ -162,13 +172,9 @@ local function SetDiminishingBar(bar, statId)
     if not ok or type(bonus) ~= "number" then return false end
     local over = EnsureOverflow(bar)
     bar:SetMinMaxValues(0, threshold)
-    if not pcall(bar.SetValue, bar, bonus) then
-        bar:SetValue(0)
-    end
+    FillBar(bar, bonus, lastBonus, ratingId, 0)
     over:SetMinMaxValues(threshold, threshold * 2)
-    if not pcall(over.SetValue, over, bonus) then
-        over:SetValue(threshold)
-    end
+    FillBar(over, bonus, lastBonus, ratingId, threshold)
     local r, g, b, a = bar:GetStatusBarColor()
     over:SetStatusBarColor((r or 1) * 0.5, (g or 1) * 0.5, (b or 1) * 0.5, a or 1)
     over:Show()
@@ -188,10 +194,7 @@ function Styles.SetBarValue(bar, stat, maxValue)
         over:Hide()
     end
     bar:SetMinMaxValues(0, maxValue)
-    local ok = pcall(bar.SetValue, bar, stat.value)
-    if not ok then
-        bar:SetValue(0)
-    end
+    FillBar(bar, stat.value, lastValue, stat.id or stat.key, 0)
 end
 function Styles.Label(style)
     return (style.labelKey and ns.L[style.labelKey]) or style.label

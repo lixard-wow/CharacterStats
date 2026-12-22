@@ -28,7 +28,7 @@ local function CreateItemLevelBlock(container, Paperdoll)
     ilvl.caption = ilvl:CreateFontString(nil, "OVERLAY")
     ilvl.caption:SetFont(STANDARD_TEXT_FONT, 11, "")
     ilvl.caption:SetPoint("TOP", ilvl, "TOP", 0, 0)
-    ilvl.caption:SetText(ns.L.STAT_ILVL or "Item Level")
+    ilvl.caption:SetText(ns.L.STAT_ILVL)
     ilvl.value = ilvl:CreateFontString(nil, "OVERLAY")
     ilvl.value:SetFont(STANDARD_TEXT_FONT, 22, "OUTLINE")
     ilvl.value:SetPoint("TOP", ilvl.caption, "BOTTOM", 0, -3)
@@ -44,7 +44,7 @@ local function CreateItemLevelBlock(container, Paperdoll)
     ilvl.divider:SetHeight(1)
     ilvl.divider:SetColorTexture(0.35, 0.35, 0.35, 0.6)
     ilvl:SetScript("OnEnter", function(self)
-        Paperdoll.ShowStatTooltip(self, "ilvl", ns.L.STAT_ILVL or "Item Level", self.tooltipValue, ns.L.STAT_ILVL_TT)
+        Paperdoll.ShowStatTooltip(self, "ilvl", ns.L.STAT_ILVL, self.tooltipValue, ns.L.STAT_ILVL_TT)
     end)
     ilvl:SetScript("OnLeave", GameTooltip_Hide)
     return ilvl
@@ -201,6 +201,7 @@ function Styles.CreateListPaperdollRenderer(panel, opts)
         local hasBar = opts.bars and item.isPercent and item.numericValue and true or false
         if hasBar then
             local sr, sg, sb = ns.GetStatColor(item.statId or "crit")
+            barProxy.key = item.statId
             barProxy.value = item.numericValue
             row.bar:SetHeight(Styles.BarHeight(ns.db, "paperdollBarHeight", 3))
             row.bar:SetStatusBarColor(sr, sg, sb, 0.9)
@@ -245,15 +246,15 @@ function Styles.CreateListPaperdollRenderer(panel, opts)
         end
         local parts = {}
         if summary.missingEnchants > 0 then
-            parts[#parts + 1] = Colored("gearColorEnchant", string.format(ns.L.GEAR_MISSING_ENCHANTS or "Enchants: %d", summary.missingEnchants))
+            parts[#parts + 1] = Colored("gearColorEnchant", string.format(ns.L.GEAR_MISSING_ENCHANTS, summary.missingEnchants))
         end
         if summary.emptySockets > 0 then
-            parts[#parts + 1] = Colored("gearColorSocket", string.format(ns.L.GEAR_EMPTY_SOCKETS or "Gems: %d", summary.emptySockets))
+            parts[#parts + 1] = Colored("gearColorSocket", string.format(ns.L.GEAR_EMPTY_SOCKETS, summary.emptySockets))
         end
         if #parts == 0 then
-            return "|cff5fbf6a" .. (ns.L.GEAR_ALL_GOOD or "Enchants and gems: all set") .. "|r"
+            return "|cff5fbf6a" .. (ns.L.GEAR_ALL_GOOD) .. "|r"
         end
-        return "|cff8c8c8c" .. (ns.L.GEAR_MISSING or "Missing") .. ":|r " .. table.concat(parts, "  ")
+        return "|cff8c8c8c" .. (ns.L.GEAR_MISSING) .. ":|r " .. table.concat(parts, "  ")
     end
     function r:Refresh(db)
         local colon = opts.tiles and "" or Paperdoll.GetLocaleColon()
@@ -269,7 +270,7 @@ function Styles.CreateListPaperdollRenderer(panel, opts)
         end
         self.ilvl.tooltipValue = string.format("%.2f", equipped)
         if overall and overall > equipped + 0.005 then
-            self.ilvl.sub:SetText(string.format(ns.L.PAPERDOLL_ILVL_BAGS or "%s in bags", string.format("%.1f", overall)))
+            self.ilvl.sub:SetText(string.format(ns.L.PAPERDOLL_ILVL_BAGS, string.format("%.1f", overall)))
             self.ilvl.sub:Show()
         else
             self.ilvl.sub:Hide()
@@ -356,8 +357,8 @@ function Styles.CreateListPaperdollRenderer(panel, opts)
                 end
                 y = y - 8
             end
-            AddSection(ns.L.HEADER_ATTRIBUTES or "Attributes", attributes)
-            AddSection(ns.L.HEADER_ENHANCEMENTS or "Enhancements", enhancements)
+            AddSection(ns.L.HEADER_ATTRIBUTES, attributes)
+            AddSection(ns.L.HEADER_ENHANCEMENTS, enhancements)
         end
         content:SetHeight(math.max(1, math.abs(y)))
         for i = rowIndex + 1, #self.rows do self.rows[i]:Hide() end

@@ -12,7 +12,6 @@ local function GetAddOnMetadataSafe(name, field)
     return nil
 end
 ns.VERSION = GetAddOnMetadataSafe(ADDON_NAME, "Version") or "Unknown"
-ns.AUTHOR = GetAddOnMetadataSafe(ADDON_NAME, "Author") or "Unknown"
 ns.db = nil
 ns._playerMoving = false
 local function EnsureTableDefaults(db, defaults, key)
@@ -46,62 +45,14 @@ local function PrintMsg(msg, colorType)
     print(color .. "CharacterStats:|r " .. msg)
 end
 ns.PrintMsg = PrintMsg
-local HELP_KEYS = {
-    "CMD_TOGGLE",
-    "CMD_CONFIG",
-    "CMD_STYLE",
-    "CMD_LOCALE",
-    "CMD_RESET",
-    "CMD_RESET_MINIMAP",
-    "CMD_SHOW",
-    "CMD_HIDE",
-    "CMD_REFRESH",
-    "CMD_HELP",
-}
 SLASH_CHARACTERSTATS1 = "/cs"
 SLASH_CHARACTERSTATS2 = "/charstats"
 SLASH_CHARACTERSTATS3 = "/cstats"
 SlashCmdList["CHARACTERSTATS"] = function(msg)
-    msg = string.lower(string.trim(msg or ""))
-    if msg == "config" or msg == "options" or msg == "opt" or msg == "theme" then
-        ns.ConfigPanel:Open()
-    elseif msg == "style" or msg == "look" then
-        ns.StylePicker.Show()
-    elseif msg == "locale" or msg == "language" or msg == "lang" then
-        ns.LocalePicker.Show()
-    elseif msg == "toggle" then
+    if string.trim(msg or "") == "" then
         ns.StatsFrame:Toggle()
-    elseif msg == "show" then
-        ns.StatsFrame:Show()
-    elseif msg == "hide" then
-        ns.StatsFrame:Hide()
-    elseif msg == "reset" then
-        ns.StatsFrame:ResetPosition()
-        PrintMsg(ns.L.MSG_RESET or "Position reset.")
-    elseif msg == "resetminimap" or msg == "resetmm" then
-        if ns.MinimapButton and ns.MinimapButton.ResetPosition then
-            ns.MinimapButton:ResetPosition()
-            PrintMsg(ns.L.MSG_MINIMAP_RESET or "Minimap button position reset to default.")
-        else
-            PrintMsg(ns.L.MSG_MINIMAP_MISSING or "Minimap button not available.", "error")
-        end
-    elseif msg == "refresh" then
-        if ns.RefreshNow then
-            ns.RefreshNow({ reason = "slash" })
-        else
-            ns.Stats:Invalidate()
-            if ns.StatsFrame and ns.StatsFrame:IsShown() then
-                ns.StatsFrame:Refresh()
-            end
-        end
-        PrintMsg(ns.L.MSG_REFRESHED or "Stats refreshed.")
-    elseif msg == "help" or msg == "?" then
-        PrintMsg(ns.L.MSG_COMMANDS or "Commands:")
-        for _, key in ipairs(HELP_KEYS) do
-            print("  " .. (ns.L[key] or key))
-        end
     else
-        ns.StatsFrame:Toggle()
+        ns.ConfigPanel:Open()
     end
 end
 local eventFrame = CreateFrame("Frame")
@@ -250,6 +201,7 @@ eventFrame:SetScript("OnEvent", function(self, event, arg1, ...)
     if event == "ADDON_LOADED" and arg1 == ADDON_NAME then
         ns.ApplyLocaleOverride(CharacterStatsDB and CharacterStatsDB.localeOverride)
         if not CharacterStatsDB then
+            ns.firstInstall = true
             CharacterStatsDB = {}
         end
         for k, v in pairs(ns.DEFAULTS) do
@@ -301,13 +253,12 @@ eventFrame:SetScript("OnEvent", function(self, event, arg1, ...)
                 end
             end
             for _, statId in ipairs(order) do
-                if primaryStats[statId] then
-                elseif statId == "sta" then
+                if statId == "sta" then
                     for _, pStat in ipairs(primaryFound) do
                         table.insert(newOrder, pStat)
                     end
-                    table.insert(newOrder, statId)
-                else
+                end
+                if not primaryStats[statId] then
                     table.insert(newOrder, statId)
                 end
             end
@@ -359,6 +310,7 @@ eventFrame:SetScript("OnEvent", function(self, event, arg1, ...)
         end
         ns.loggedIn = true
         ns.ApplyProfile()
+        C_Timer.After(2, ns.WhatsNew.CheckOnLogin)
         if ns.Integrations then
             C_Timer.After(4, ns.Integrations.CheckOnLogin)
         end
@@ -412,7 +364,6 @@ eventFrame:SetScript("OnEvent", function(self, event, arg1, ...)
         return
     end
     if event == "ZONE_CHANGED_NEW_AREA" then
-
         local wasInInstance = ns._inInstance
         ns._inInstance = IsInInstance and select(1, IsInInstance()) or false
         if ns._inInstance ~= wasInInstance then

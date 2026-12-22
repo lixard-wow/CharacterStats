@@ -484,7 +484,7 @@ function PaperdollPanel:Init()
                 PaperdollPanel:Init()
             elseif attempts >= maxAttempts then
                 self:UnregisterAllEvents()
-                ns.PrintMsg(ns.L.MSG_PAPERDOLL_MISSING or "Character panel not found, character panel stats disabled.", "warning")
+                ns.PrintMsg(ns.L.MSG_PAPERDOLL_MISSING, "warning")
             end
         end)
         return

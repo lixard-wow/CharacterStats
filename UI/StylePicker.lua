@@ -1,12 +1,7 @@
 local ADDON_NAME, ns = ...
 local StylePicker = {}
 ns.StylePicker = StylePicker
-local ipairs, pairs = ipairs, pairs
-local CARD_WIDTH = 158
-local CARD_HEIGHT = 196
-local CARD_GAP = 10
-local PREVIEW_HEIGHT = 112
-local PAD = 16
+local ipairs = ipairs
 local SAMPLE = {
     { id = "ilvl", label = "Item Level", short = "iLvl", value = "276.4" },
     { id = "crit", label = "Crit", short = "Crit", value = "18.4%", pct = 18.4 },
@@ -14,22 +9,6 @@ local SAMPLE = {
     { id = "mastery", label = "Mastery", short = "Mast", value = "41.3%", pct = 41.3 },
     { id = "versatility", label = "Vers", short = "Vers", value = "9.9%", pct = 9.9 },
 }
-local DESCRIPTION_KEYS = {
-    original = "STYLE_ORIGINAL_DESC",
-    ledger = "STYLE_LEDGER_DESC",
-    meters = "STYLE_METERS_DESC",
-    companion = "STYLE_STRIP_DESC",
-}
-local DESCRIPTION_FALLBACKS = {
-    original = "The classic list from earlier versions.",
-    ledger = "Big item level, stats grouped under headers.",
-    meters = "A colored bar under every stat.",
-}
-local frame
-local cards = {}
-local selected
-local originalStyle, originalOrientation, originalPrevious
-local committed = false
 local function Text(parent, size, r, g, b)
     local fs = parent:CreateFontString(nil, "OVERLAY")
     fs:SetFont(STANDARD_TEXT_FONT, size, "")
@@ -48,7 +27,7 @@ local function DrawListPreview(preview, grouped)
         y = y - 22
         local header = Text(preview, 8)
         header:SetPoint("TOPLEFT", preview, "TOPLEFT", 10, y)
-        header:SetText(ns.L.GROUP_SECONDARY or "Secondary")
+        header:SetText(ns.L.GROUP_SECONDARY)
         local line = preview:CreateTexture(nil, "ARTWORK")
         line:SetPoint("LEFT", header, "RIGHT", 4, 0)
         line:SetPoint("RIGHT", preview, "RIGHT", -10, 0)
@@ -144,147 +123,4 @@ function StylePicker.CreatePreview(parent, styleId, height)
     preview:SetScript("OnSizeChanged", SizePreview)
     preview:RefreshColors()
     return preview
-end
-local function UpdateCards()
-    for id, card in pairs(cards) do
-        if id == selected then
-            ns.ConfigWidgets.SetBorderColor(card, "accentGold", 1)
-            ns.ConfigWidgets.ApplyFontColor(card.name, "accentGold")
-        else
-            ns.ConfigWidgets.SetBorderColor(card, "border", 1)
-            ns.ConfigWidgets.ApplyFontColor(card.name, "textPrimary")
-        end
-    end
-end
-local function MarkSeen()
-    if ns.db then
-        ns.db.stylePickerSeen = true
-    end
-end
-local function PreviewStyle(id)
-    if not ns.db or not id then return end
-    ns.db.style = originalStyle
-    ns.db.orientation = originalOrientation
-    ns.db.stripPreviousOrientation = originalPrevious
-    ns.Styles.Select(id)
-    if ns.StatsFrame then
-        ns.StatsFrame:ApplyStyle()
-    end
-    if ns.PaperdollPanel then
-        ns.PaperdollPanel:ApplyStyle()
-    end
-end
-local function RevertPreview()
-    if committed or not ns.db or not originalStyle then return end
-    if ns.db.style ~= originalStyle then
-        PreviewStyle(originalStyle)
-    end
-end
-local function Apply()
-    committed = true
-    if ns.db and selected then
-        PreviewStyle(selected)
-        if ns.ConfigPanel and ns.ConfigPanel.ApplyStyleChange then
-            ns.ConfigPanel.ApplyStyleChange()
-            ns.ConfigPanel.RefreshActivePage()
-        end
-    end
-    MarkSeen()
-    frame:Hide()
-end
-local HEADER_HEIGHT = 44
-local function Create()
-    if frame then return frame end
-    local Widgets = ns.ConfigWidgets
-    local L = ns.L
-    local styles = ns.Styles.List()
-    local width = PAD * 2 + #styles * CARD_WIDTH + (#styles - 1) * CARD_GAP
-    frame = CreateFrame("Frame", "CharacterStatsStylePicker", UIParent)
-    frame:SetSize(width, HEADER_HEIGHT + 42 + CARD_HEIGHT + 58)
-    frame:SetPoint("CENTER", UIParent, "CENTER", 0, 60)
-    frame:SetFrameStrata("DIALOG")
-    frame:SetClampedToScreen(true)
-    frame:EnableMouse(true)
-    frame:SetMovable(true)
-    frame:RegisterForDrag("LeftButton")
-    frame:SetScript("OnDragStart", frame.StartMoving)
-    frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
-    ns.Theme.Window(frame, HEADER_HEIGHT)
-    local title = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-    title:SetPoint("LEFT", frame, "TOPLEFT", PAD, -HEADER_HEIGHT / 2)
-    ns.Theme.SetTitle(title, L.PICKER_TITLE or "Choose a look for CharacterStats")
-    Widgets.ApplyFontColor(title, "title")
-    local subtitle = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    subtitle:SetPoint("TOPLEFT", frame, "TOPLEFT", PAD, -(HEADER_HEIGHT + 14))
-    subtitle:SetPoint("RIGHT", frame, "RIGHT", -PAD, 0)
-    subtitle:SetJustifyH("LEFT")
-    subtitle:SetText(L.PICKER_SUBTITLE or "Click a look to preview it live, then click Use This Look to keep it. Change it any time with /cs style.")
-    Widgets.ApplyFontColor(subtitle, "textMuted")
-    for index, style in ipairs(styles) do
-        local card = CreateFrame("Button", nil, frame)
-        card:SetSize(CARD_WIDTH, CARD_HEIGHT)
-        card:SetPoint("TOPLEFT", frame, "TOPLEFT", PAD + (index - 1) * (CARD_WIDTH + CARD_GAP), -(HEADER_HEIGHT + 42))
-        ns.Theme.Box(card, "surface", "border", ns.Theme.T.radius)
-        local preview = StylePicker.CreatePreview(card, style.id, PREVIEW_HEIGHT)
-        preview:SetPoint("TOPLEFT", card, "TOPLEFT", 8, -8)
-        preview:SetPoint("TOPRIGHT", card, "TOPRIGHT", -8, -8)
-        ns.Theme.Box(preview, "field", "field", 0)
-        card.preview = preview
-        card.name = card:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-        card.name.themeRole = "heading"
-        card.name:SetPoint("TOPLEFT", preview, "BOTTOMLEFT", 2, -10)
-        card.name:SetText(ns.Styles.Label(style))
-        card.desc = card:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        card.desc:SetPoint("TOPLEFT", card.name, "BOTTOMLEFT", 0, -4)
-        card.desc:SetPoint("RIGHT", card, "RIGHT", -10, 0)
-        card.desc:SetJustifyH("LEFT")
-        card.desc:SetText(L[DESCRIPTION_KEYS[style.id] or ""] or DESCRIPTION_FALLBACKS[style.id] or "")
-        Widgets.ApplyFontColor(card.desc, "textMuted")
-        card:SetScript("OnClick", function()
-            selected = style.id
-            UpdateCards()
-            PreviewStyle(style.id)
-        end)
-        card:SetScript("OnDoubleClick", function()
-            selected = style.id
-            Apply()
-        end)
-        cards[style.id] = card
-    end
-    local useButton = Widgets.CreateFlatButton(frame, 140, 26, L.PICKER_USE or "Use This Look")
-    useButton:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -PAD, PAD)
-    Widgets.StylePrimary(useButton)
-    useButton:SetScript("OnClick", Apply)
-    local laterButton = Widgets.CreateFlatButton(frame, 110, 26, L.PICKER_LATER or "Pick Later")
-    laterButton:SetPoint("RIGHT", useButton, "LEFT", -8, 0)
-    laterButton:SetScript("OnClick", function()
-        MarkSeen()
-        frame:Hide()
-    end)
-    Widgets.NormalizeButtonWidths({ useButton, laterButton }, 14)
-    Widgets.BindEscapeToClose(frame, function(self)
-        MarkSeen()
-        self:Hide()
-    end)
-    frame:SetScript("OnHide", RevertPreview)
-    ns.Theme.ApplyFonts(frame)
-    frame:Hide()
-    return frame
-end
-function StylePicker.Show()
-    if InCombatLockdown() then
-        ns.PrintMsg(ns.L.MSG_COMBAT_OPTIONS or "Cannot open options during combat.", "error")
-        return
-    end
-    Create()
-    selected = ns.Styles.GetActive().id
-    originalStyle = selected
-    originalOrientation = ns.db.orientation
-    originalPrevious = ns.db.stripPreviousOrientation
-    committed = false
-    UpdateCards()
-    for _, card in pairs(cards) do
-        card.preview:RefreshColors()
-    end
-    frame:Show()
 end

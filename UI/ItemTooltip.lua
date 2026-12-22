@@ -85,7 +85,7 @@ function ItemTooltip.OnItem(tooltip)
         if text then
             if not header then
                 tooltip:AddLine(" ")
-                tooltip:AddLine(L.ITEM_TRUE_VALUE or "After diminishing returns", 1, 0.82, 0)
+                tooltip:AddLine(L.ITEM_TRUE_VALUE, 1, 0.82, 0)
                 header = true
             end
             local def = ns.STAT_DEFS[info.id]

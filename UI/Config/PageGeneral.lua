@@ -31,8 +31,18 @@ local function BuildEntries(L)
                 CS.MarkProfileDirty()
             end,
         },
+        { kind = "header", label = L.NEWS_TITLE },
+        {
+            kind = "toggle", key = "hideWhatsNew", label = L.LABEL_WHATS_NEW,
+            get = function(db) return not db.hideWhatsNew end,
+            set = function(db, value) db.hideWhatsNew = not value end,
+        },
+        {
+            kind = "buttons",
+            buttons = { { label = L.NEWS_TITLE, onClick = function() CS.WhatsNew.Show() end } },
+        },
         { kind = "header", label = L.HEADER_COMMANDS },
-        { kind = "note", text = table.concat({ L.CMD_TOGGLE, L.CMD_CONFIG, L.CMD_STYLE, L.CMD_HELP }, "\n") },
+        { kind = "note", text = table.concat({ L.CMD_TOGGLE, L.CMD_CONFIG }, "\n") },
     }
 end
 ConfigPanel.RegisterPage("general", {

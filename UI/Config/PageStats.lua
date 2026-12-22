@@ -45,17 +45,17 @@ local function CreateStatsPage(container)
     hint:SetPoint("TOPLEFT", container, "TOPLEFT", 0, 0)
     hint:SetPoint("TOPRIGHT", container, "TOPRIGHT", -12, 0)
     hint:SetJustifyH("LEFT")
-    hint:SetText(L.HINT_STATS or "Drag to reorder. Click a color to change it, right-click to reset it.")
+    hint:SetText(L.HINT_STATS)
     Widgets.ApplyFontColor(hint, "textMuted")
     local buttonBar = CreateFrame("Frame", nil, container)
     buttonBar:SetPoint("BOTTOMLEFT", container, "BOTTOMLEFT", 0, 0)
     buttonBar:SetPoint("BOTTOMRIGHT", container, "BOTTOMRIGHT", 0, 0)
     buttonBar:SetHeight(24)
     local buttons = {
-        Widgets.CreateFlatButton(buttonBar, 90, 24, L.BTN_ENABLE_ALL or "Enable All"),
-        Widgets.CreateFlatButton(buttonBar, 90, 24, L.BTN_DISABLE_ALL or "Disable All"),
-        Widgets.CreateFlatButton(buttonBar, 90, 24, L.BTN_RESET_COLORS or "Reset Colors"),
-        Widgets.CreateFlatButton(buttonBar, 90, 24, L.BTN_RESET_ORDER or "Reset Order"),
+        Widgets.CreateFlatButton(buttonBar, 90, 24, L.BTN_ENABLE_ALL),
+        Widgets.CreateFlatButton(buttonBar, 90, 24, L.BTN_DISABLE_ALL),
+        Widgets.CreateFlatButton(buttonBar, 90, 24, L.BTN_RESET_COLORS),
+        Widgets.CreateFlatButton(buttonBar, 90, 24, L.BTN_RESET_ORDER),
     }
     for i, btn in ipairs(buttons) do
         if i == 1 then
@@ -116,7 +116,7 @@ local function CreateStatsPage(container)
                 row.swatch:SetScript("OnClick", nil)
                 row.swatch:SetScript("OnEnter", function(self)
                     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-                    GameTooltip:SetText(L.TIP_ILVL_COLOR or "Item Level color is automatic based on item quality", nil, nil, nil, nil, true)
+                    GameTooltip:SetText(L.TIP_ILVL_COLOR, nil, nil, nil, nil, true)
                     GameTooltip:Show()
                 end)
                 row.swatch:SetScript("OnLeave", GameTooltip_Hide)

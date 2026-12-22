@@ -263,7 +263,7 @@ local function CreateStatsRenderer(parent, original)
 end
 Styles.Register("ledger", {
     order = 1,
-    label = ns.L.STYLE_LEDGER or "Ledger",
+    label = ns.L.STYLE_LEDGER,
     labelKey = "STYLE_LEDGER",
     CreateStatsRenderer = CreateStatsRenderer,
     CreatePaperdollRenderer = function(panel)
@@ -273,7 +273,7 @@ Styles.Register("ledger", {
 })
 Styles.Register("original", {
     order = 0,
-    label = ns.L.STYLE_ORIGINAL or "Original",
+    label = ns.L.STYLE_ORIGINAL,
     labelKey = "STYLE_ORIGINAL",
     CreateStatsRenderer = function(parent)
         return CreateStatsRenderer(parent, true)

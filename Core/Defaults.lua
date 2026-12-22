@@ -1295,7 +1295,7 @@ ns.GetThemeName = function(themeId)
     for _, theme in ipairs(ns.THEMES) do
         if theme.id == themeId then
             if themeId == "default" then
-                return L.THEME_DEFAULT or "Default"
+                return L.THEME_DEFAULT
             end
             if theme.class then
                 local localized = LOCALIZED_CLASS_NAMES_MALE and LOCALIZED_CLASS_NAMES_MALE[themeId]
@@ -1410,7 +1410,7 @@ end
 local function GetQualifiedSpecProfileName(specName)
     local className = UnitClass("player")
     if not className then return specName end
-    return string.format(ns.L.PROFILE_SPEC_CLASS or "%s %s", specName, className)
+    return string.format(ns.L.PROFILE_SPEC_CLASS, specName, className)
 end
 ns.IsOtherClassSpecName = function(name)
     if not name then return false end
@@ -1535,7 +1535,7 @@ ns.CopyProfile = function(sourceName, destName)
     if db.profiles[destName] then return false end
     local source = db.profiles[sourceName]
     if not source then
-        ns.PrintMsg(string.format(ns.L.MSG_PROFILE_MISSING or "Profile '%s' not found, using default settings.", sourceName or "?"), "warning")
+        ns.PrintMsg(string.format(ns.L.MSG_PROFILE_MISSING, sourceName or "?"), "warning")
         source = ns.DEFAULTS
     end
     db.profiles[destName] = DeepCopy(source)
@@ -1554,6 +1554,8 @@ local GLOBAL_SETTINGS = {
     uiTheme = true,
     localeOverride = true,
     ledgerAlwaysGrouped = true,
+    lastSeenVersion = true,
+    hideWhatsNew = true,
 }
 local function MoveUngroupedLedger(settings)
     if settings.style == "ledger" and settings.groupedLayout == false then

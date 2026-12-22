@@ -39,7 +39,7 @@ local function RunShareScheduler()
                         end
                         if not ok then
                             wipe(shareSessions)
-                            ns.PrintMsg(ns.L.SHARE_FAILED or "Sharing stopped: chat is restricted right now.", "error")
+                            ns.PrintMsg(ns.L.SHARE_FAILED, "error")
                             return
                         end
                     elseif s.kind == "BNET" and BNSendWhisper and s.target then
@@ -98,7 +98,7 @@ local function BuildShareLines()
     local playerName = UnitName("player") or "Unknown"
     local _, className = UnitClass("player")
     local level = UnitLevel("player") or 0
-    result[#result + 1] = string.format(ns.L.SHARE_HEADER or "[CharacterStats] %s - Level %d %s", playerName, level, className or "")
+    result[#result + 1] = string.format(ns.L.SHARE_HEADER, playerName, level, className or "")
     local currentLine = ""
     local separator = " || "
     for _, stat in ipairs(stats) do
@@ -129,29 +129,29 @@ end
 local function ShareStatsToChannel(channel, explicitTarget)
     local statLines = BuildShareLines()
     if #statLines == 0 then
-        ns.PrintMsg(ns.L.SHARE_NOTHING or "No stats to share.", "error")
+        ns.PrintMsg(ns.L.SHARE_NOTHING, "error")
         return
     end
     if InCombatLockdown and InCombatLockdown() then
-        ns.PrintMsg(ns.L.SHARE_IN_COMBAT or "Cannot share stats during combat.", "error")
+        ns.PrintMsg(ns.L.SHARE_IN_COMBAT, "error")
         return
     end
     if (channel == "RAID" or channel == "PARTY") and LE_PARTY_CATEGORY_INSTANCE and IsInGroup(LE_PARTY_CATEGORY_INSTANCE) then
         EnqueueShareSession("CHAT", "INSTANCE_CHAT", nil, statLines)
-        ns.PrintMsg(string.format(ns.L.SHARE_SENT_INSTANCE or "Sharing %d lines to instance chat.", #statLines))
+        ns.PrintMsg(string.format(ns.L.SHARE_SENT_INSTANCE, #statLines))
     elseif channel == "RAID" then
         EnqueueShareSession("CHAT", "RAID", nil, statLines)
-        ns.PrintMsg(string.format(ns.L.SHARE_SENT_RAID or "Sharing %d lines to raid.", #statLines))
+        ns.PrintMsg(string.format(ns.L.SHARE_SENT_RAID, #statLines))
     elseif channel == "PARTY" then
         EnqueueShareSession("CHAT", "PARTY", nil, statLines)
-        ns.PrintMsg(string.format(ns.L.SHARE_SENT_PARTY or "Sharing %d lines to party.", #statLines))
+        ns.PrintMsg(string.format(ns.L.SHARE_SENT_PARTY, #statLines))
     elseif channel == "WHISPER" then
         local targetName = explicitTarget or UnitName("target")
         if targetName then
             EnqueueShareSession("CHAT", "WHISPER", targetName, statLines)
-            ns.PrintMsg(string.format(ns.L.SHARE_SENT_TARGET or "Sharing %d lines with %s.", #statLines, targetName))
+            ns.PrintMsg(string.format(ns.L.SHARE_SENT_TARGET, #statLines, targetName))
         else
-            ns.PrintMsg(ns.L.SHARE_NO_TARGET or "No player targeted.", "error")
+            ns.PrintMsg(ns.L.SHARE_NO_TARGET, "error")
         end
     end
 end
@@ -159,18 +159,18 @@ local function ShareStatsToBNet(accountId)
     if not accountId then return end
     local statLines = BuildShareLines()
     if #statLines == 0 then
-        ns.PrintMsg(ns.L.SHARE_NOTHING or "No stats to share.", "error")
+        ns.PrintMsg(ns.L.SHARE_NOTHING, "error")
         return
     end
     if InCombatLockdown and InCombatLockdown() then
-        ns.PrintMsg(ns.L.SHARE_IN_COMBAT or "Cannot share stats during combat.", "error")
+        ns.PrintMsg(ns.L.SHARE_IN_COMBAT, "error")
         return
     end
     if BNSendWhisper then
         EnqueueShareSession("BNET", nil, accountId, statLines)
-        ns.PrintMsg(string.format(ns.L.SHARE_SENT_FRIEND or "Sharing %d lines with your Battle.net friend.", #statLines))
+        ns.PrintMsg(string.format(ns.L.SHARE_SENT_FRIEND, #statLines))
     else
-        ns.PrintMsg(ns.L.SHARE_NO_BNET or "Battle.net whispers are not available.", "error")
+        ns.PrintMsg(ns.L.SHARE_NO_BNET, "error")
     end
 end
 local function GatherFriends()
@@ -315,7 +315,7 @@ local function CreateSharePopup()
 end
 local function ShowSharePopup()
     if InCombatLockdown and InCombatLockdown() then
-        ns.PrintMsg(ns.L.SHARE_MENU_COMBAT or "Cannot open the share menu during combat.", "error")
+        ns.PrintMsg(ns.L.SHARE_MENU_COMBAT, "error")
         return
     end
     local popup = CreateSharePopup()

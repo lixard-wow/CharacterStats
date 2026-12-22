@@ -1,8 +1,8 @@
-## Interface: 120107, 120105, 120100, 120007, 120005, 120000, 16001
+## Interface: 120200, 120107, 16001
 ## Title: |cffff8000CharacterStats|r
 ## Notes: Display character statistics in a clean, minimal panel.
 ## Author: Lixard
-## Version: 2.3.0
+## Version: 3.0.0
 ## X-Curse-Project-ID: 1386469
 ## IconTexture: Interface\AddOns\CharacterStats\Assets\CharacterStats_minimap_32x32.tga
 ## SavedVariables: CharacterStatsDB
@@ -30,6 +30,7 @@ Core\Stats.lua
 Core\Diminishing.lua
 Core\EnchantSpells.lua
 Core\Gear.lua
+Core\Changelog.lua
 UI\Theme.lua
 UI\Styles.lua
 UI\Share.lua
@@ -57,4 +58,5 @@ UI\Styles\Meters.lua
 UI\Styles\Strip.lua
 UI\StylePicker.lua
 UI\LocalePicker.lua
+UI\WhatsNew.lua
 CharacterStats.lua

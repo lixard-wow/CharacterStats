@@ -279,7 +279,7 @@ function Gear.Scan()
                     entry.missingEnchant = true
                     summary.missingEnchants = summary.missingEnchants + 1
                 elseif enchantId and enchantId > 0 and not entry.enchantText then
-                    entry.enchantText = EnchantNameFromSource(enchantId) or ns.L.GEAR_ENCHANTED or "Enchanted"
+                    entry.enchantText = EnchantNameFromSource(enchantId) or ns.L.GEAR_ENCHANTED
                     local tries = (enchantRetries[link] or 0) + 1
                     enchantRetries[link] = tries
                     if tries <= ENCHANT_RETRY_LIMIT then

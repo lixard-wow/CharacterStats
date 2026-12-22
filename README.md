@@ -20,7 +20,7 @@ Keep your item level and stats on screen without opening the character window. C
 
 ## Getting started
 1. Install the addon and log in.
-2. Optional: choose a look with `/cs style`.
+2. Optional: choose a look on the Look page of the options.
 3. Drag the stat panel where you want it.
 4. Open the options with `/cs config`, click the minimap button, or use the options button on the character window.
 
@@ -28,14 +28,7 @@ Keep your item level and stats on screen without opening the character window. C
 | Command | What it does |
 | --- | --- |
 | `/cs` | Show or hide the stat panel |
-| `/cs config` | Open the options (`/cs options` also works) |
-| `/cs style` | Choose a look (`/cs look` also works) |
-| `/cs locale` | Choose the addon's language |
-| `/cs show` / `/cs hide` | Show or hide the stat panel |
-| `/cs reset` | Put the stat panel back in its default position |
-| `/cs resetminimap` | Put the minimap button back in its default position |
-| `/cs refresh` | Update your stats now |
-| `/cs help` | List the commands in chat |
+| `/cs config` | Open the options |
 
 `/charstats` and `/cstats` work the same as `/cs`.
 

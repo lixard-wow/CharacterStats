@@ -22,7 +22,7 @@ if LDB and icon then
             if button == "LeftButton" then
                 if IsShiftKeyDown() then
                     ns.StatsFrame:ResetPosition()
-                    ns.PrintMsg(ns.L.MSG_RESET or "Position reset.")
+                    ns.PrintMsg(ns.L.MSG_RESET)
                 else
                     ns.ConfigPanel:Toggle()
                 end
@@ -32,12 +32,12 @@ if LDB and icon then
         end,
         OnTooltipShow = function(tooltip)
             if not tooltip or not tooltip.AddLine then return end
-            tooltip:AddLine("|cffff8000" .. (ns.L.ADDON_TITLE or "CharacterStats") .. "|r")
+            tooltip:AddLine("|cffff8000" .. (ns.L.ADDON_TITLE) .. "|r")
             tooltip:AddLine(" ")
             local L = ns.L
-            tooltip:AddDoubleLine(L.TIP_LEFT_CLICK or "Left-click", L.TIP_OPTIONS or "Options", 1, 0.8, 0, 0.9, 0.9, 0.9)
-            tooltip:AddDoubleLine(L.TIP_RIGHT_CLICK or "Right-click", L.TIP_TOGGLE_STATS or "Toggle stats", 1, 0.8, 0, 0.9, 0.9, 0.9)
-            tooltip:AddDoubleLine(L.TIP_SHIFT_CLICK or "Shift-click", L.TIP_RESET_POSITION or "Reset position", 1, 0.8, 0, 0.9, 0.9, 0.9)
+            tooltip:AddDoubleLine(L.TIP_LEFT_CLICK, L.TIP_OPTIONS, 1, 0.8, 0, 0.9, 0.9, 0.9)
+            tooltip:AddDoubleLine(L.TIP_RIGHT_CLICK, L.TIP_TOGGLE_STATS, 1, 0.8, 0, 0.9, 0.9, 0.9)
+            tooltip:AddDoubleLine(L.TIP_SHIFT_CLICK, L.TIP_RESET_POSITION, 1, 0.8, 0, 0.9, 0.9, 0.9)
         end,
     })
     function MinimapButton:Show()
@@ -91,17 +91,5 @@ if LDB and icon then
             return not ns.db.minimap or not ns.db.minimap.hide
         end
         return false
-    end
-    function MinimapButton:ResetPosition()
-        if ns.db.minimap then
-            ns.db.minimap.minimapPos = 225
-            ns.db.minimap.lock = false
-            if icon:IsRegistered("CharacterStats") then
-                local iconButton = icon:GetMinimapButton("CharacterStats")
-                if iconButton then
-                    UpdateButtonPosition(iconButton)
-                end
-            end
-        end
     end
 end

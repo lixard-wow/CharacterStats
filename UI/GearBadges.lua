@@ -52,7 +52,7 @@ local function ShowGemTooltip(self)
     if self.gemId then
         GameTooltip:SetItemByID(self.gemId)
     else
-        GameTooltip:SetText(ns.L.GEAR_EMPTY_SOCKET or "Empty socket", 1, 1, 1)
+        GameTooltip:SetText(ns.L.GEAR_EMPTY_SOCKET, 1, 1, 1)
     end
     GameTooltip:Show()
 end
@@ -109,7 +109,7 @@ local function UpdateDetail(detail, entry, db)
     icon.texture:Show()
     if entry.missingEnchant and iconMode and db.gearFlags ~= false then
         local r, g, b = GearBadges.GetColor(db, "gearColorEnchant")
-        detail.enchant:SetText(ns.L.GEAR_MISSING_ENCHANT or "Missing enchant")
+        detail.enchant:SetText(ns.L.GEAR_MISSING_ENCHANT)
         detail.enchant:SetTextColor(r, g, b)
         hasContent = true
     elseif entry.enchantText and iconMode then
@@ -131,7 +131,7 @@ local function UpdateDetail(detail, entry, db)
         detail.enchant:SetTextColor(ENCHANT_COLOR[1], ENCHANT_COLOR[2], ENCHANT_COLOR[3])
         hasContent = true
     elseif entry.missingEnchant and not iconMode then
-        detail.enchant:SetText(ns.L.GEAR_NO_ENCHANT or "No enchant")
+        detail.enchant:SetText(ns.L.GEAR_NO_ENCHANT)
         detail.enchant:SetTextColor(GearBadges.GetColor(db, "gearColorEnchant"))
         hasContent = true
     else

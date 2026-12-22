@@ -170,9 +170,9 @@ function Integrations.GetConflicts()
 end
 function Integrations.KindLabel(kind)
     local L = ns.L
-    if kind == FULL then return L.CONFLICT_FULL or "character window" end
-    if kind == STATS then return L.CONFLICT_STATS or "stat list" end
-    return L.CONFLICT_SLOTS or "gear slot info"
+    if kind == FULL then return L.CONFLICT_FULL end
+    if kind == STATS then return L.CONFLICT_STATS end
+    return L.CONFLICT_SLOTS
 end
 function Integrations.ResetIgnored()
     if ns.db then
@@ -252,11 +252,11 @@ function Integrations.ShowConflictPopup(conflicts)
     if #conflicts == 0 then return false end
     local L = ns.L
     local frame = CreatePopup()
-    ns.Theme.SetTitle(frame.title, L.CONFLICT_TITLE or "Character frame conflict")
-    local lines = { L.CONFLICT_INTRO or "These addons also change the character frame. Using both can overlap or break the layout, so one of them should be turned off:" }
+    ns.Theme.SetTitle(frame.title, L.CONFLICT_TITLE)
+    local lines = { L.CONFLICT_INTRO }
     local names, seen, wholeUINames = {}, {}, {}
     for _, rule in ipairs(conflicts) do
-        lines[#lines + 1] = string.format(L.CONFLICT_LINE or "  - %s also handles the %s", rule.name, Integrations.KindLabel(rule.kind))
+        lines[#lines + 1] = string.format(L.CONFLICT_LINE, rule.name, Integrations.KindLabel(rule.kind))
         if rule.folder and not seen[rule.folder] then
             seen[rule.folder] = true
             names[#names + 1] = rule.name
@@ -267,13 +267,13 @@ function Integrations.ShowConflictPopup(conflicts)
     end
     if #wholeUINames > 0 then
         lines[#lines + 1] = ""
-        lines[#lines + 1] = string.format(L.CONFLICT_WHOLE_UI_HINT or "Disabling %s turns off that entire UI. To keep it, turn off just this feature in its own settings instead.", table.concat(wholeUINames, ", "))
+        lines[#lines + 1] = string.format(L.CONFLICT_WHOLE_UI_HINT, table.concat(wholeUINames, ", "))
     end
     frame.body:SetText(table.concat(lines, "\n"))
     local Widgets = ns.ConfigWidgets
-    frame.oursButton:SetText(L.CONFLICT_TURN_OFF_OURS or "Turn Off CharacterStats' Part & Reload")
-    frame.theirsButton:SetText(string.format(L.CONFLICT_DISABLE_THEIRS or "Disable %s & Reload", table.concat(names, ", ")))
-    frame.keepButton:SetText(L.CONFLICT_KEEP_BOTH or "Keep Both")
+    frame.oursButton:SetText(L.CONFLICT_TURN_OFF_OURS)
+    frame.theirsButton:SetText(string.format(L.CONFLICT_DISABLE_THEIRS, table.concat(names, ", ")))
+    frame.keepButton:SetText(L.CONFLICT_KEEP_BOTH)
     local buttons = { frame.oursButton }
     if #names > 0 then
         buttons[#buttons + 1] = frame.theirsButton
@@ -312,7 +312,7 @@ function Integrations.ShowConflictPopup(conflicts)
 end
 function Integrations.CheckOnLogin()
     if not Enabled() then return end
-    if InCombatLockdown() or (CharacterStatsStylePicker and CharacterStatsStylePicker:IsShown()) then
+    if InCombatLockdown() or ns.WhatsNew.IsShown() then
         C_Timer.After(3, Integrations.CheckOnLogin)
         return
     end

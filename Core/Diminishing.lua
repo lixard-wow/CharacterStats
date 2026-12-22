@@ -127,20 +127,20 @@ function Diminishing.AddTooltipLines(tooltip, statId)
     local nr, ng, nb = 1, 0.82, 0
     local hr, hg, hb = 1, 1, 1
     tooltip:AddLine(" ")
-    tooltip:AddLine(L.DR_TITLE or "Diminishing Returns", nr, ng, nb)
+    tooltip:AddLine(L.DR_TITLE, nr, ng, nb)
     if info.penalty > 0 then
-        tooltip:AddDoubleLine(L.DR_PENALTY or "Current penalty", Percent(info.penalty), hr, hg, hb, 1, 0.45, 0.35)
+        tooltip:AddDoubleLine(L.DR_PENALTY, Percent(info.penalty), hr, hg, hb, 1, 0.45, 0.35)
     else
-        tooltip:AddDoubleLine(L.DR_PENALTY or "Current penalty", L.DR_NONE or "None", hr, hg, hb, 0.4, 1, 0.4)
+        tooltip:AddDoubleLine(L.DR_PENALTY, L.DR_NONE, hr, hg, hb, 0.4, 1, 0.4)
     end
     if info.toNext and info.nextPenalty then
-        tooltip:AddDoubleLine(string.format(L.DR_NEXT or "Rating until %s penalty", Percent(info.nextPenalty)), ns.FormatNumber(info.toNext, 0), hr, hg, hb, hr, hg, hb)
+        tooltip:AddDoubleLine(string.format(L.DR_NEXT, Percent(info.nextPenalty)), ns.FormatNumber(info.toNext, 0), hr, hg, hb, hr, hg, hb)
     end
     if info.lostRating >= 1 then
-        tooltip:AddDoubleLine(L.DR_EFFECTIVE or "Effective rating", ns.FormatNumber(info.rating - info.lostRating, 0) .. " / " .. ns.FormatNumber(info.rating, 0), hr, hg, hb, hr, hg, hb)
+        tooltip:AddDoubleLine(L.DR_EFFECTIVE, ns.FormatNumber(info.rating - info.lostRating, 0) .. " / " .. ns.FormatNumber(info.rating, 0), hr, hg, hb, hr, hg, hb)
     end
     if stale then
-        tooltip:AddLine(L.DR_STALE or "Stats are hidden right now, showing the last known values.", 0.6, 0.6, 0.6, true)
+        tooltip:AddLine(L.DR_STALE, 0.6, 0.6, 0.6, true)
     end
     return true
 end

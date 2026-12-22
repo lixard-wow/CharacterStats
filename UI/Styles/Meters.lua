@@ -182,7 +182,7 @@ local function CreateStatsRenderer(parent)
 end
 Styles.Register("meters", {
     order = 2,
-    label = ns.L.STYLE_METERS or "Meters",
+    label = ns.L.STYLE_METERS,
     labelKey = "STYLE_METERS",
     CreateStatsRenderer = CreateStatsRenderer,
     CreatePaperdollRenderer = function(panel)
