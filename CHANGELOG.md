@@ -1,5 +1,24 @@
 ﻿# Changelog
 
+## Version 3.1.0
+
+### Added
+
+- CharacterStats now works together with Chonky Character Sheet. When both are on, Chonky runs the character window and your CharacterStats frame stays on screen.
+- "Color Chonky's stats" uses your CharacterStats colors on Chonky's stat list. It is off by default. Retail and WoW Forever only.
+- A window offers both settings the first time Chonky is found. You can change them later in the options, under Other addons.
+
+### Changed
+
+- If you already use both addons, Chonky now runs the character window by default. To go back, turn off "Let Chonky run the character window" and reload.
+- Settings that have no effect while another addon runs the character window are hidden. Your choices are kept.
+- WoW Forever: numbers raised by a buff now use the color of their stat instead of green.
+
+### Fixed
+
+- CharacterStats no longer moves part of the character window after stepping aside for another addon.
+- The list of detected addons now shows correctly which addon is in charge.
+
 ## Version 3.0.1
 
 ### Fixed

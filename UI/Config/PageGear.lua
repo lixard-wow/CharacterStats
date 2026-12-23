@@ -209,5 +209,6 @@ if not CS.IS_FOREVER then
 end
 ConfigPanel.RegisterPage("gear", {
     labelKey = "SECTION_GEAR_SLOTS",
+    hidden = function() return CS.Integrations.SlotInfoTaken() end,
     tabs = tabs,
 })

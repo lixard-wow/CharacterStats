@@ -38,7 +38,7 @@ local function Loaded(folder)
     return function() return IsLoaded(folder) end
 end
 local RULES = {
-    { id = "chonky", name = "ChonkyCharacterSheet", kind = FULL, folder = "ChonkyCharacterSheet", active = Loaded("ChonkyCharacterSheet") },
+    { id = "chonky", name = "Chonky Character Sheet", kind = FULL, setting = "yieldToChonky", folder = "ChonkyCharacterSheet", active = Loaded("ChonkyCharacterSheet") },
     {
         id = "gw2", name = "GW2 UI", kind = FULL, folder = "GW2_UI", wholeUI = true,
         active = function()
@@ -126,24 +126,37 @@ local function OursEnabled(kind)
     end
     return false
 end
+local function IsYielding(rule)
+    if IsIgnored(rule) then return false end
+    if rule.setting then
+        return ns.db ~= nil and ns.db[rule.setting] ~= false
+    end
+    return Enabled()
+end
 local function AnyBlocking(kind)
     for _, rule in ipairs(RULES) do
-        if rule.kind == kind and not IsIgnored(rule) and IsRuleActive(rule) then
+        if rule.kind == kind and IsYielding(rule) and IsRuleActive(rule) then
             return true
         end
     end
     return false
 end
+function Integrations.IsChonkyLoaded()
+    return IsLoaded("ChonkyCharacterSheet")
+end
+function Integrations.SetIgnored(id, ignored)
+    local db = ns.db
+    if not db then return end
+    db.conflictsIgnored = db.conflictsIgnored or {}
+    db.conflictsIgnored[id] = ignored or nil
+end
 function Integrations.CharacterFrameTaken()
-    if not Enabled() then return false end
     return AnyBlocking(FULL)
 end
 function Integrations.StatsPaneTaken()
-    if not Enabled() then return false end
     return AnyBlocking(FULL) or AnyBlocking(STATS)
 end
 function Integrations.SlotInfoTaken()
-    if not Enabled() then return false end
     return AnyBlocking(FULL) or AnyBlocking(SLOTS)
 end
 function Integrations.Describe()
@@ -155,14 +168,14 @@ function Integrations.Describe()
     end
     return found
 end
-function Integrations.IsIgnored(rule)
-    return IsIgnored(rule)
+function Integrations.IsYielding(rule)
+    return IsYielding(rule)
 end
 function Integrations.GetConflicts()
     local conflicts = {}
     if not Enabled() then return conflicts end
     for _, rule in ipairs(RULES) do
-        if not IsIgnored(rule) and OursEnabled(rule.kind) and IsRuleActive(rule) then
+        if not rule.setting and not IsIgnored(rule) and OursEnabled(rule.kind) and IsRuleActive(rule) then
             conflicts[#conflicts + 1] = rule
         end
     end
@@ -179,11 +192,12 @@ function Integrations.ResetIgnored()
         ns.db.conflictsIgnored = nil
     end
 end
-local function RefreshCharacterFrame()
+function Integrations.RefreshCharacterFrame()
     if ns.PaperdollPanel then ns.PaperdollPanel:ApplyStyle() end
     if ns.GearBadges then ns.GearBadges.Apply() end
     if ns.CharacterButton then ns.CharacterButton.Apply() end
     if ns.CharacterWidth then ns.CharacterWidth.Apply() end
+    ns.ConfigPanel.RefreshActivePage()
 end
 local function TurnOffOurs(conflicts)
     local db = ns.db
@@ -216,7 +230,7 @@ local function KeepBoth(conflicts)
     for _, rule in ipairs(conflicts) do
         db.conflictsIgnored[rule.id] = true
     end
-    RefreshCharacterFrame()
+    Integrations.RefreshCharacterFrame()
 end
 local popup
 local POPUP_HEADER = 40
@@ -311,11 +325,11 @@ function Integrations.ShowConflictPopup(conflicts)
     return true
 end
 function Integrations.CheckOnLogin()
-    if not Enabled() then return end
     if InCombatLockdown() or ns.WhatsNew.IsShown() then
         C_Timer.After(3, Integrations.CheckOnLogin)
         return
     end
+    if ns.ChonkyOffer.ShowOnce() or not Enabled() then return end
     Integrations.ShowConflictPopup()
 end
 function Integrations.ElvUISkinActive()

@@ -25,6 +25,9 @@ local function GetExtra()
     if ns.Integrations and ns.Integrations.CharacterFrameTaken() then return 0 end
     return math.max(0, math.floor(db.characterFrameExtraWidth or 50))
 end
+local function LeaveAlone()
+    return applied == 0 and layoutExtra == 0 and ns.Integrations and ns.Integrations.CharacterFrameTaken()
+end
 local function LayoutStandard(extra)
     local frame = CharacterFrame
     frame.Inset:SetPoint("BOTTOMRIGHT", frame, "BOTTOMLEFT", PANEL_DEFAULT_WIDTH + PANEL_INSET_RIGHT_OFFSET + extra, PANEL_INSET_BOTTOM_OFFSET)
@@ -111,6 +114,7 @@ local function Layout(extra)
     end
 end
 local function OnUpdateSize(frame)
+    if LeaveAlone() then return end
     local extra = GetExtra()
     applied = extra
     if frame.activeSubframe ~= "PaperDollFrame" then
@@ -126,6 +130,7 @@ local function OnUpdateSize(frame)
 end
 function CharacterWidth.Apply()
     if not CharacterWidth.IsSupported() or not CharacterFrame or not CharacterFrame.UpdateSize then return end
+    if LeaveAlone() then return end
     if not hooked then
         hooked = true
         hooksecurefunc(CharacterFrame, "UpdateSize", OnUpdateSize)

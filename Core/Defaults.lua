@@ -123,6 +123,8 @@ ns.DEFAULTS = {
     enchantDisplay = "icon",
     characterButton = false,
     yieldToOtherAddons = false,
+    yieldToChonky = true,
+    chonkyStatColors = false,
     stripPreviousOrientation = false,
     gearColorMyth = { r = 1, g = 0.5, b = 0 },
     gearColorCrafted = { r = 1, g = 0.5, b = 0 },
@@ -1556,6 +1558,7 @@ local GLOBAL_SETTINGS = {
     ledgerAlwaysGrouped = true,
     lastSeenVersion = true,
     hideWhatsNew = true,
+    chonkyOfferSeen = true,
 }
 local function MoveUngroupedLedger(settings)
     if settings.style == "ledger" and settings.groupedLayout == false then

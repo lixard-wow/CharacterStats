@@ -26,6 +26,7 @@ function ConfigPanel.RefreshStatsFrame()
     if CS.PaperdollPanel:IsAttached() then
         CS.PaperdollPanel:Refresh()
     end
+    CS.ChonkyColors.Apply()
     CS.MarkProfileDirty()
 end
 function ConfigPanel.ApplyStyleChange()
@@ -126,6 +127,36 @@ local function GetSavedSize()
     end
     return math.max(width, MIN_WIDTH), math.max(height, MIN_HEIGHT)
 end
+local function IsPageHidden(key)
+    local hidden = pages[key].hidden
+    return hidden ~= nil and hidden() == true
+end
+function ConfigPanel.RefreshNav()
+    if not frame or not frame.navButtons then return end
+    local nav = frame.nav
+    local y = -12
+    for _, group in ipairs(frame.navGroups) do
+        group.label:ClearAllPoints()
+        group.label:SetPoint("TOPLEFT", nav, "TOPLEFT", 14, y)
+        group.label:SetPoint("RIGHT", nav, "RIGHT", -6, 0)
+        group.line:ClearAllPoints()
+        group.line:SetPoint("TOPLEFT", nav, "TOPLEFT", 14, y - 18)
+        group.line:SetPoint("TOPRIGHT", nav, "TOPRIGHT", -14, y - 18)
+        y = y - 23
+        for _, key in ipairs(group.pages) do
+            local btn = frame.navButtons[key]
+            local shown = not IsPageHidden(key)
+            btn:SetShown(shown)
+            if shown then
+                btn:ClearAllPoints()
+                btn:SetPoint("TOPLEFT", nav, "TOPLEFT", 0, y)
+                btn:SetPoint("TOPRIGHT", nav, "TOPRIGHT", -1, y)
+                y = y - 28
+            end
+        end
+        y = y - 16
+    end
+end
 local function CreateNav()
     local Widgets = CS.ConfigWidgets
     local nav = CreateFrame("Frame", nil, frame)
@@ -139,33 +170,25 @@ local function CreateNav()
     divider:SetWidth(1)
     Widgets.ApplyTextureColor(divider, "border", 1)
     frame.navButtons = {}
-    local y = -12
+    frame.navGroups = {}
     for _, group in ipairs(NAV_GROUPS) do
         local label = nav:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        label:SetPoint("TOPLEFT", nav, "TOPLEFT", 14, y)
-        label:SetPoint("RIGHT", nav, "RIGHT", -6, 0)
         label:SetJustifyH("LEFT")
         label:SetWordWrap(false)
         label.themeRole = "navHeading"
         label:SetText(CS.Theme.TitleText(CS.L[group.labelKey]))
         Widgets.ApplyFontColor(label, "accentGold")
         local line = nav:CreateTexture(nil, "ARTWORK")
-        line:SetPoint("TOPLEFT", nav, "TOPLEFT", 14, y - 18)
-        line:SetPoint("TOPRIGHT", nav, "TOPRIGHT", -14, y - 18)
         line:SetHeight(1)
         Widgets.ApplyTextureColor(line, "border", 1)
-        y = y - 23
+        frame.navGroups[#frame.navGroups + 1] = { label = label, line = line, pages = group.pages }
         for _, key in ipairs(group.pages) do
             local btn = Widgets.CreateNavButton(nav, CS.L[pages[key].labelKey])
-            btn:SetPoint("TOPLEFT", nav, "TOPLEFT", 0, y)
-            btn:SetPoint("TOPRIGHT", nav, "TOPRIGHT", -1, y)
             btn:SetScript("OnClick", function()
                 ConfigPanel.ShowPage(key)
             end)
             frame.navButtons[key] = btn
-            y = y - 28
         end
-        y = y - 16
     end
     return nav
 end
@@ -268,6 +291,8 @@ local function GetPageFrame(key)
 end
 function ConfigPanel.ShowPage(key)
     if not frame or not pages[key] then return end
+    ConfigPanel.RefreshNav()
+    if IsPageHidden(key) then key = FIRST_PAGE end
     for pageKey, container in pairs(frame.pageFrames) do
         if pageKey ~= key then
             container:Hide()
@@ -283,6 +308,11 @@ function ConfigPanel.ShowPage(key)
 end
 function ConfigPanel.RefreshActivePage()
     if not frame or not frame:IsShown() or not frame._activePage then return end
+    if IsPageHidden(frame._activePage) then
+        ConfigPanel.ShowPage(FIRST_PAGE)
+        return
+    end
+    ConfigPanel.RefreshNav()
     local container = frame.pageFrames[frame._activePage]
     if container then
         container.page:Refresh()

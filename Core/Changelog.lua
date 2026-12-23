@@ -1,6 +1,32 @@
 local ADDON_NAME, ns = ...
 ns.CHANGELOG = {
     {
+        version = "3.1.0",
+        sections = {
+            {
+                title = "NEWS_ADDED",
+                notes = {
+                    { key = "NEWS_310_CHONKY" },
+                    { key = "NEWS_310_CHONKY_COLORS" },
+                },
+            },
+            {
+                title = "NEWS_CHANGED",
+                notes = {
+                    { key = "NEWS_310_CHONKY_DEFAULT" },
+                    { key = "NEWS_310_HIDDEN" },
+                    { key = "NEWS_310_GREEN", only = "forever" },
+                },
+            },
+            {
+                title = "NEWS_FIXED",
+                notes = {
+                    { key = "NEWS_310_LAYOUT" },
+                },
+            },
+        },
+    },
+    {
         version = "3.0.0",
         sections = {
             {

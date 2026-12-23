@@ -31,6 +31,11 @@ function BlizzardStats.StripColon(text)
     text = text:gsub(":%s*$", "")
     return (text:gsub("\239\188\154%s*$", ""))
 end
+function BlizzardStats.StripColors(text)
+    if ns.IsSecretValue(text) or type(text) ~= "string" then return text end
+    text = text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|cn[^:|]*:", "")
+    return (text:gsub("|r", ""))
+end
 function BlizzardStats.Capture(key, unit, id)
     local info = PAPERDOLL_STATINFO and PAPERDOLL_STATINFO[key]
     if not info or not info.updateFunc then return nil end
@@ -93,7 +98,7 @@ function BlizzardStats.ReadForStat(key, mopKey)
     if type(numeric) ~= "number" then
         numeric = 1
     end
-    return numeric, text, label
+    return numeric, BlizzardStats.StripColors(text), label
 end
 function BlizzardStats.ReadResistance(damageClassName)
     local damageClass = (Enum and Enum.Damageclass and Enum.Damageclass[damageClassName]) or RESISTANCE_INDEX[damageClassName]

@@ -16,6 +16,7 @@ Keep your item level and stats on screen without opening the character window. C
 - Share your stats to raid, party, your target or a Battle.net friend from the panel's right-click menu.
 - Profiles, with automatic switching by specialization.
 - Choose which stats show, drag them into your own order, and recolor them.
+- Works together with Chonky Character Sheet, and can use your stat colors on its stat list.
 - Detects other addons that change the character window and lets you choose which one to keep.
 
 ## Getting started

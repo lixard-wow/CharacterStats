@@ -2,7 +2,7 @@
 ## Title: |cffff8000CharacterStats|r
 ## Notes: Display character statistics in a clean, minimal panel.
 ## Author: Lixard
-## Version: 3.0.1
+## Version: 3.1.0
 ## X-Curse-Project-ID: 1386469
 ## IconTexture: Interface\AddOns\CharacterStats\Assets\CharacterStats_minimap_32x32.tga
 ## SavedVariables: CharacterStatsDB
@@ -47,6 +47,7 @@ UI\Config\PageGear.lua
 UI\Config\PageProfiles.lua
 UI\MinimapButton.lua
 UI\Integrations.lua
+UI\ChonkyColors.lua
 UI\PaperdollPanel.lua
 UI\GearBadges.lua
 UI\ItemTooltip.lua
@@ -59,4 +60,5 @@ UI\Styles\Strip.lua
 UI\StylePicker.lua
 UI\LocalePicker.lua
 UI\WhatsNew.lua
+UI\ChonkyOffer.lua
 CharacterStats.lua

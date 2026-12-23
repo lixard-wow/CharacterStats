@@ -176,11 +176,7 @@ function Styles.CreateListPaperdollRenderer(panel, opts)
             labelText = CreateAtlasMarkup(item.atlas, RESIST_ICON_SIZE, RESIST_ICON_SIZE) .. " " .. labelText
         end
         row.label:SetText(labelText)
-        local valueText = item.value
-        if type(valueText) == "string" and not ns.IsSecretValue(valueText) then
-            valueText = valueText:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
-        end
-        row.value:SetText(valueText)
+        row.value:SetText(ns.BlizzardStats.StripColors(item.value))
         local schoolColor = item.school and SCHOOL_COLORS[item.school:lower()]
         local colored = ns.db and ns.db.paperdollStatColors
         if not colored then

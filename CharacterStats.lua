@@ -144,6 +144,9 @@ function ns.RefreshNow(opts)
     if ns.PaperdollPanel and ns.PaperdollPanel:IsAttached() then
         ns.PaperdollPanel:Refresh()
     end
+    if opts.role then
+        ns.ChonkyColors.Apply()
+    end
 end
 function ns.QueueRefresh(reason, opts)
     opts = opts or {}
@@ -183,6 +186,7 @@ function ns.ApplyProfile()
     ns.GearBadges.Apply()
     ns.CharacterButton.Apply()
     ns.CharacterWidth.Apply()
+    ns.ChonkyColors.Apply()
     if db.showMinimapButton then ns.MinimapButton:Show() else ns.MinimapButton:Hide() end
 end
 local GEAR_REFRESH_DELAY = 0.1
@@ -332,6 +336,9 @@ eventFrame:SetScript("OnEvent", function(self, event, arg1, ...)
     if UNIT_REFRESH_EVENTS[event] then
         if arg1 == "player" then
             ns.QueueRefresh(event, { delay = UNIT_REFRESH_DELAY })
+            if event == "UNIT_DISPLAYPOWER" then
+                ns.ChonkyColors.Apply()
+            end
         end
         return
     end
