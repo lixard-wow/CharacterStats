@@ -61,7 +61,7 @@ local function BuildEntries(L)
             end,
         },
         {
-            kind = "slider", key = "characterFrameExtraWidth", label = L.LABEL_CHARACTER_WIDTH, hidden = WindowTaken,
+            kind = "slider", key = "characterFrameExtraWidth", label = L.LABEL_CHARACTER_WIDTH, hidden = CS.CharacterWidth.IsTaken,
             min = 0, max = 120, step = 5, formatValue = FormatPixels,
             available = function() return CS.CharacterWidth.IsSupported() end,
             onChange = function()

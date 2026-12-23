@@ -1,5 +1,11 @@
 ﻿# Changelog
 
+## Version 3.1.1
+
+### Fixed
+
+- The extra character window width no longer moves Chonky Character Sheet's window when "Let Chonky run the character window" is off. The width setting is hidden while Chonky is loaded.
+
 ## Version 3.1.0
 
 ### Added

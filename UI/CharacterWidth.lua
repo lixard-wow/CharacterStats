@@ -18,15 +18,19 @@ function CharacterWidth.IsSupported()
     if ns.IS_RETAIL or IsForever() then return true end
     return CharacterFrame ~= nil and CharacterFrame.Inset ~= nil
 end
+function CharacterWidth.IsTaken()
+    local integrations = ns.Integrations
+    return integrations ~= nil and (integrations.IsChonkyLoaded() or integrations.CharacterFrameTaken())
+end
 local function GetExtra()
     local db = ns.db
     if not db or not CharacterWidth.IsSupported() then return 0 end
     if CharacterFrame.activeSubframe ~= "PaperDollFrame" then return 0 end
-    if ns.Integrations and ns.Integrations.CharacterFrameTaken() then return 0 end
+    if CharacterWidth.IsTaken() then return 0 end
     return math.max(0, math.floor(db.characterFrameExtraWidth or 50))
 end
 local function LeaveAlone()
-    return applied == 0 and layoutExtra == 0 and ns.Integrations and ns.Integrations.CharacterFrameTaken()
+    return applied == 0 and layoutExtra == 0 and GetExtra() == 0
 end
 local function LayoutStandard(extra)
     local frame = CharacterFrame
@@ -130,11 +134,11 @@ local function OnUpdateSize(frame)
 end
 function CharacterWidth.Apply()
     if not CharacterWidth.IsSupported() or not CharacterFrame or not CharacterFrame.UpdateSize then return end
-    if LeaveAlone() then return end
     if not hooked then
         hooked = true
         hooksecurefunc(CharacterFrame, "UpdateSize", OnUpdateSize)
     end
+    if LeaveAlone() then return end
     if CharacterFrame.activeSubframe ~= "PaperDollFrame" then return end
     local extra = GetExtra()
     if extra ~= applied then
